@@ -1,0 +1,133 @@
+@host = http://localhost:5080
+
+### 0. Can the API reach SQL Server?
+GET {{host}}/health/db
+
+### ---------- Homework: GET /api/tasks with filter, sort, pagination (slides 13-14, 27) ----------
+
+### 1. First page (default: 10 per page, sorted by Id). Response has items + totalCount + totalPages
+GET {{host}}/api/tasks
+
+### 2. Filter by status
+GET {{host}}/api/tasks?status=Pending
+
+### 3. Filter + sort by due date + page 2 of 5 per page
+GET {{host}}/api/tasks?status=Pending&sortBy=DueDate&pageNumber=2&pageSize=5
+
+### 4. Descending, priority filter
+GET {{host}}/api/tasks?priority=High&sortBy=DueDate&descending=true
+
+### 5. pageSize is clamped to 50 and pageNumber to 1 (slide 13: validate pageSize)
+GET {{host}}/api/tasks?pageNumber=-3&pageSize=100000
+
+### 6. Not a valid status (400 from model binding)
+GET {{host}}/api/tasks?status=Banana
+
+### ---------- Exercise 1: users, relationships, Include (slides 3-7) ----------
+
+### 7. Every user with their tasks (one SQL statement with a LEFT JOIN)
+GET {{host}}/api/users
+
+### 8. One user with tasks
+GET {{host}}/api/users/1
+
+### 9. Create a user
+POST {{host}}/api/users
+Content-Type: application/json
+
+{ "name": "Meera Nair" }
+
+### 10. Create a task assigned to user 1 in category 1
+POST {{host}}/api/tasks
+Content-Type: application/json
+
+{ "title": "Task with owner and category", "priority": "High", "userId": 1, "categoryId": 1 }
+
+### 11. Unknown UserId: SQL Server's foreign key rejects it (409 Conflict)
+POST {{host}}/api/tasks
+Content-Type: application/json
+
+{ "title": "Task for a ghost", "userId": 9999 }
+
+### ---------- Categories (exercise sheet, Exercise 1) ----------
+
+### 12. Categories with task counts
+GET {{host}}/api/categories
+
+### 13. Delete a category that still has tasks: BLOCKED (409), DeleteBehavior.Restrict
+DELETE {{host}}/api/categories/1
+
+### 14. Create a new, empty category ...
+POST {{host}}/api/categories
+Content-Type: application/json
+
+{ "name": "Documentation" }
+
+### 15. ... and delete it (204, it has no tasks). Use the id from the previous response.
+DELETE {{host}}/api/categories/4
+
+### ---------- Exercise 3: transaction (slides 16-17, 25) ----------
+
+### 16. Before: who owns what?
+GET {{host}}/api/users
+
+### 17. Move user 1's tasks to user 2 and delete user 1, but FAIL in between (500). Everything is rolled back.
+POST {{host}}/api/users/1/transfer-tasks/2?simulateFailure=true
+
+### 18. After: nothing changed (user 1 still exists with all their tasks)
+GET {{host}}/api/users
+
+### 19. Same call without the failure: both steps are committed together (200)
+POST {{host}}/api/users/1/transfer-tasks/2
+
+### ---------- Query practice (slides 9-14, 19, 24 + exercise sheet). Read the SQL in the console after each ----------
+
+### 20. Exercise 2: pending tasks
+GET {{host}}/api/query-practice/pending
+
+### 21. High priority
+GET {{host}}/api/query-practice/high-priority
+
+### 22. Pending AND high priority (slide 9)
+GET {{host}}/api/query-practice/pending-high-priority
+
+### 23. Sorted by due date (slide 10)
+GET {{host}}/api/query-practice/sorted-by-due-date
+
+### 24. Only Id + Title + Status
+GET {{host}}/api/query-practice/brief
+
+### 25. First page of 10
+GET {{host}}/api/query-practice/first-page
+
+### 26. Filter + sort + page + project
+GET {{host}}/api/query-practice/combined?pageNumber=1
+
+### 27. Include (all columns, JOIN) versus projection (4 columns): compare the two SQL statements
+GET {{host}}/api/query-practice/eager-loaded
+
+### 27b. Projection
+GET {{host}}/api/query-practice/summaries
+
+### 28. Paged projection
+GET {{host}}/api/query-practice/paged-summaries?pageNumber=2&pageSize=10
+
+### 29. N+1: count the SELECT statements in the console for each call (slide 19)
+GET {{host}}/api/query-practice/user-task-counts?naive=true
+
+### 29b. The fix: one statement
+GET {{host}}/api/query-practice/user-task-counts?naive=false
+
+### ---------- Writes still work as in Session 10 ----------
+
+### 30. Update task 1
+PUT {{host}}/api/tasks/1
+Content-Type: application/json
+
+{ "title": "Learn EF Core relationships (done)", "priority": "High", "status": "Completed", "userId": 1, "categoryId": 1 }
+
+### 31. Delete a task (204), then again (404)
+DELETE {{host}}/api/tasks/6
+
+### 31b. Again
+DELETE {{host}}/api/tasks/6

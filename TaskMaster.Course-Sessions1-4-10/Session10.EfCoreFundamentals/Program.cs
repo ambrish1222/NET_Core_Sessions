@@ -64,7 +64,7 @@ app.UseSwaggerUI();
 
 app.MapControllers();
 
-if (useSqlServer)
+if (useSqlServer)  
 {
     // Exercise 1 check: "Can the app reach SQL Server?"  GET /health/db
     app.MapGet("/health/db", async (TaskDbContext db, CancellationToken cancellationToken) =>

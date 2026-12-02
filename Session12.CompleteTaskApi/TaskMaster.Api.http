@@ -1,0 +1,137 @@
+@host = http://localhost:5080
+
+### 0. Can the API reach SQL Server? (slide 23)
+GET {{host}}/health/db
+
+### =====================  API testing checklist (slide 22)  =====================
+
+### 1. GET all -> 200 (a page: items, totalCount, totalPages)
+GET {{host}}/api/tasks
+
+### 2. GET existing id -> 200
+GET {{host}}/api/tasks/1
+
+### 3. GET missing id -> 404
+GET {{host}}/api/tasks/99999
+
+### 4. POST valid -> 201 + Location header
+# @name created
+POST {{host}}/api/tasks
+Content-Type: application/json
+
+{ "title": "  Written from the .http file  ", "priority": "High", "dueDate": "2035-01-01T00:00:00Z" }
+
+### 5. POST invalid (empty title) -> 400 from [Required]
+POST {{host}}/api/tasks
+Content-Type: application/json
+
+{ "title": "", "priority": "High" }
+
+### 5b. POST invalid (title longer than 200 characters) -> 400 from [MaxLength]
+POST {{host}}/api/tasks
+Content-Type: application/json
+
+{ "title": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" }
+
+### 5c. POST breaking a business rule (due date in the past) -> 400 from the SERVICE
+POST {{host}}/api/tasks
+Content-Type: application/json
+
+{ "title": "Old", "dueDate": "2020-01-01T00:00:00Z" }
+
+### 6. PUT existing -> 204 (uses the id of the task created in request 4)
+PUT {{host}}/api/tasks/{{created.response.body.$.id}}
+Content-Type: application/json
+
+{ "title": "Updated title", "priority": "Medium", "status": "InProgress" }
+
+### 7. PUT missing -> 404
+PUT {{host}}/api/tasks/99999
+Content-Type: application/json
+
+{ "title": "Ghost", "priority": "Low", "status": "Pending" }
+
+### 8. DELETE existing -> 204
+DELETE {{host}}/api/tasks/{{created.response.body.$.id}}
+
+### 9. DELETE missing -> 404 (it is already gone)
+DELETE {{host}}/api/tasks/{{created.response.body.$.id}}
+
+### >>> After every write, verify the change directly in SQL Server:  SELECT * FROM dbo.Tasks;
+
+### =====================  Exercise 2: user relationship (slide 25)  =====================
+
+### 10. Create a user
+# @name newUser
+POST {{host}}/api/users
+Content-Type: application/json
+
+{ "name": "Meera Nair" }
+
+### 11. Create a task assigned to that user -> 201
+# @name ownedTask
+POST {{host}}/api/tasks
+Content-Type: application/json
+
+{ "title": "Task for Meera", "priority": "High", "userId": {{newUser.response.body.$.id}} }
+
+### 12. GET the user with their tasks -> 200
+GET {{host}}/api/users/{{newUser.response.body.$.id}}
+
+### 13. GET only the tasks of that user -> 200
+GET {{host}}/api/users/{{newUser.response.body.$.id}}/tasks
+
+### 14. Invalid UserId in the BODY -> 400 (the request refers to something that does not exist)
+POST {{host}}/api/tasks
+Content-Type: application/json
+
+{ "title": "Task for a ghost", "userId": 99999 }
+
+### 15. Invalid user in the URL -> 404 (the resource you asked for does not exist)
+GET {{host}}/api/users/99999/tasks
+
+### =====================  Exercise 3: improve the list API (slide 26)  =====================
+
+### 16. Filter by status
+GET {{host}}/api/tasks?status=Pending
+
+### 17. Sort by DueDate, page 2 with 5 per page
+GET {{host}}/api/tasks?sortBy=DueDate&pageNumber=2&pageSize=5
+
+### 18. Everything together
+GET {{host}}/api/tasks?status=Pending&sortBy=DueDate&descending=true&pageNumber=1&pageSize=5
+
+### 19. pageSize above 50 -> 400 from [Range(1, 50)]
+GET {{host}}/api/tasks?pageSize=1000
+
+### =====================  Transaction (slides 18-19)  =====================
+
+### 20. Move user 1's tasks to user 2 and delete user 1, but fail in between -> 500, everything rolled back
+POST {{host}}/api/users/1/transfer-tasks/2?simulateFailure=true
+
+### 21. Nothing changed: user 1 still has all their tasks
+GET {{host}}/api/users/1
+
+### 22. Same call without the failure -> 200, both steps committed together
+POST {{host}}/api/users/1/transfer-tasks/2
+
+### =====================  Concurrency (slides 20-21)  =====================
+
+### 23. Read a task. Note the rowVersion (base64) in the response
+# @name taskV1
+GET {{host}}/api/tasks/2
+
+### 24. "User A" saves with the rowVersion they read -> 204
+PUT {{host}}/api/tasks/2
+Content-Type: application/json
+
+{ "title": "Saved by user A", "priority": "High", "status": "InProgress", "rowVersion": "{{taskV1.response.body.$.rowVersion}}" }
+
+### 25. "User B" saves with the SAME (now stale) rowVersion -> 409 Conflict, A's change is not overwritten
+PUT {{host}}/api/tasks/2
+Content-Type: application/json
+
+{ "title": "Saved by user B", "priority": "Low", "status": "Pending", "rowVersion": "{{taskV1.response.body.$.rowVersion}}" }
+
+### 26. Check: the title is still "Saved by user A"
+GET {{host}}/api/tasks/2
