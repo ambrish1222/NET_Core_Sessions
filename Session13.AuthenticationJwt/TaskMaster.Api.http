@@ -1,0 +1,137 @@
+@host = http://localhost:5080
+
+### Demo users (seeded in Development):  asha / Admin@123 (Admin)   rohan / Manager@123 (Manager)   meera / User@1234 (User)
+
+### =====================  Login (slide 7)  =====================
+
+### 1. Log in as the Admin. The response has accessToken, expiresAtUtc and the user
+# @name adminLogin
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{ "username": "asha", "password": "Admin@123" }
+
+### 2. Log in as a normal user
+# @name userLogin
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{ "username": "meera", "password": "User@1234" }
+
+### 3. Wrong password -> 401 (the same answer as for an unknown user)
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{ "username": "asha", "password": "wrong" }
+
+### 4. Missing fields -> 400 (validation, before any password check)
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{ "username": "" }
+
+### =====================  Exercise 1: protect the API (slide 24)  =====================
+
+### 5. NO token -> 401 Unauthorized. Look at the WWW-Authenticate: Bearer response header
+GET {{host}}/api/tasks
+
+### 6. INVALID token -> 401 (error="invalid_token" in the WWW-Authenticate header)
+GET {{host}}/api/tasks
+Authorization: Bearer this.is.not-a-real-token
+
+### 7. VALID token -> 200
+GET {{host}}/api/tasks
+Authorization: Bearer {{adminLogin.response.body.$.accessToken}}
+
+### 8. The health check is public on purpose (no [Authorize]) -> 200
+GET {{host}}/health/db
+
+### =====================  Exercise 2: claims (slides 15-16, 25)  =====================
+
+### 9. Who am I? Shows sub, name, role, exp and every claim in the token -> 200
+GET {{host}}/api/auth/me
+Authorization: Bearer {{adminLogin.response.body.$.accessToken}}
+
+### 10. Same endpoint without a token -> 401
+GET {{host}}/api/auth/me
+
+### =====================  Roles: 401 vs 403 (slides 18, 22)  =====================
+
+### 11. Normal user creates a task (owner = the caller) -> 201
+# @name userTask
+POST {{host}}/api/tasks
+Content-Type: application/json
+Authorization: Bearer {{userLogin.response.body.$.accessToken}}
+
+{ "title": "Created by meera", "priority": "Low" }
+
+### 12. Normal user tries to DELETE -> 403 Forbidden (token is fine, role is not Admin)
+DELETE {{host}}/api/tasks/{{userTask.response.body.$.id}}
+Authorization: Bearer {{userLogin.response.body.$.accessToken}}
+
+### 13. DELETE with no token -> 401 (compare with 403 above)
+DELETE {{host}}/api/tasks/{{userTask.response.body.$.id}}
+
+### 14. Admin DELETE -> 204
+DELETE {{host}}/api/tasks/{{userTask.response.body.$.id}}
+Authorization: Bearer {{adminLogin.response.body.$.accessToken}}
+
+### =====================  "Appropriate permission" on PUT (slide 23)  =====================
+
+### 15. A normal user changes THEIR OWN task -> 204
+# @name ownTask
+POST {{host}}/api/tasks
+Content-Type: application/json
+Authorization: Bearer {{userLogin.response.body.$.accessToken}}
+
+{ "title": "My own task", "priority": "Medium" }
+
+### 15b. Edit it -> 204
+PUT {{host}}/api/tasks/{{ownTask.response.body.$.id}}
+Content-Type: application/json
+Authorization: Bearer {{userLogin.response.body.$.accessToken}}
+
+{ "title": "My own task, edited", "priority": "High", "status": "InProgress" }
+
+### 16. The same user changes SOMEONE ELSE'S task (id 1 belongs to asha in the seed data) -> 403
+PUT {{host}}/api/tasks/1
+Content-Type: application/json
+Authorization: Bearer {{userLogin.response.body.$.accessToken}}
+
+{ "title": "hijacked", "priority": "Low", "status": "Pending" }
+
+### 17. A normal user creates a task FOR someone else (userId 1) -> 403
+POST {{host}}/api/tasks
+Content-Type: application/json
+Authorization: Bearer {{userLogin.response.body.$.accessToken}}
+
+{ "title": "Not for me", "priority": "Low", "userId": 1 }
+
+### =====================  Users (Admin policy, slide 17)  =====================
+
+### 18. Normal user creates a user -> 403
+POST {{host}}/api/users
+Content-Type: application/json
+Authorization: Bearer {{userLogin.response.body.$.accessToken}}
+
+{ "name": "Not Allowed", "username": "notallowed", "password": "Password1", "role": "User" }
+
+### 19. Admin creates a user -> 201 (the response never contains the password or its hash)
+POST {{host}}/api/users
+Content-Type: application/json
+Authorization: Bearer {{adminLogin.response.body.$.accessToken}}
+
+{ "name": "New Person", "username": "newperson", "password": "Password1", "role": "Manager" }
+
+### 20. Duplicate username -> 400
+POST {{host}}/api/users
+Content-Type: application/json
+Authorization: Bearer {{adminLogin.response.body.$.accessToken}}
+
+{ "name": "Copy", "username": "newperson", "password": "Password1" }
+
+### =====================  Expired token (slide 19, homework)  =====================
+### Stop the API, restart it with a 6-second lifetime, log in, WAIT 10 seconds, then call:
+###     Windows (PowerShell):  $env:Jwt__ExpiresMinutes = "0.1"; dotnet run
+###     Mac / Linux:           Jwt__ExpiresMinutes=0.1 dotnet run
+### The call returns 401 with:  WWW-Authenticate: Bearer error="invalid_token", error_description="The token expired at ..."
