@@ -1,0 +1,7 @@
+# Findings the team has looked at and accepted. One per line:  <regular expression on the file path> | <reason>
+# Anything NOT listed here is reported as REVIEW by scripts/security-review.py.
+appsettings\.Development\.json | throw-away DEVELOPMENT signing key (never used outside local machines)
+DevelopmentDataSeeder\.cs      | demo users and passwords, published in the README, only runs in Development
+\.http$                        | demo credentials for the seeded users, used by the REST client file
+\.sh$                          | demo credentials for the seeded users, used by the smoke test
+docker-compose\.yml            | local-only SQL Server container password

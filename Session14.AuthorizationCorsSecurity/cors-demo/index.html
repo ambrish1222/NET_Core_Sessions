@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TaskMaster CORS demo (Session 14)</title>
+<style>
+  body{font:16px/1.5 system-ui,sans-serif;max-width:760px;margin:2rem auto;padding:0 1rem;color:#1b1f24}
+  fieldset{border:1px solid #c8ccd0;border-radius:8px;margin-bottom:1rem}
+  label{display:block;margin:.4rem 0}
+  input{padding:.35rem;width:16rem}
+  button{padding:.45rem .9rem;margin:.3rem .3rem .3rem 0;cursor:pointer}
+  pre{background:#f3f4f6;padding:.8rem;border-radius:6px;white-space:pre-wrap;word-break:break-word}
+  .ok{color:#116329}.bad{color:#b42318}
+  code{background:#f3f4f6;padding:0 .25rem;border-radius:3px}
+</style>
+</head>
+<body>
+<h1>CORS demo</h1>
+<p>This page runs on <strong id="me"></strong>. The API only answers browsers that come from an origin listed in <code>Cors:AllowedOrigins</code>
+(Development: <code>http://localhost:4200</code>).</p>
+
+<fieldset><legend>1. API address</legend>
+  <label>API base URL <input id="api" value="http://localhost:5080"></label>
+</fieldset>
+
+<fieldset><legend>2. Log in (a normal POST with JSON = triggers a preflight)</legend>
+  <label>Username <input id="u" value="meera"></label>
+  <label>Password <input id="p" type="password" value="User@1234"></label>
+  <button id="login">Log in</button>
+  <p>Token kept <strong>in memory only</strong> (not localStorage) - reload the page and it is gone.</p>
+</fieldset>
+
+<fieldset><legend>3. Call a protected endpoint</legend>
+  <button id="tasks">GET /api/tasks</button>
+  <button id="me-call">GET /api/auth/me</button>
+</fieldset>
+
+<h2>Result</h2>
+<pre id="out">Nothing yet.</pre>
+
+<h2>How to run the demo</h2>
+<ol>
+  <li>Start the API (<code>dotnet run --launch-profile http</code>).</li>
+  <li>Allowed origin: <code>python3 -m http.server 4200 --directory cors-demo</code>, open <code>http://localhost:4200</code>. Login and the calls work.</li>
+  <li>Blocked origin: in another terminal <code>python3 -m http.server 4300 --directory cors-demo</code>, open <code>http://localhost:4300</code>.
+      The browser blocks the response; open DevTools &rarr; Console and Network to see the preflight (OPTIONS) request and the CORS error.</li>
+  <li>The server did receive the request. CORS decides whether the <em>browser</em> lets this page read the answer.</li>
+</ol>
+
+<script>
+  let token = null;
+  const out = document.getElementById('out');
+  document.getElementById('me').textContent = location.origin;
+  const api = () => document.getElementById('api').value.replace(/\/+$/, '');
+  const show = (cls, text) => { out.className = cls; out.textContent = text; };
+
+  async function call(method, path, body) {
+    const headers = {};
+    if (body) headers['Content-Type'] = 'application/json';
+    if (token) headers['Authorization'] = 'Bearer ' + token;
+    try {
+      const res = await fetch(api() + path, { method, headers, body: body ? JSON.stringify(body) : undefined });
+      const text = await res.text();
+      show(res.ok ? 'ok' : 'bad', `${method} ${path}\nHTTP ${res.status}\n` +
+        `Retry-After: ${res.headers.get('Retry-After')}\n\n${text.slice(0, 1500)}`);
+      return res.ok ? JSON.parse(text) : null;
+    } catch (err) {
+      // fetch rejects with a TypeError when the browser blocks the response (CORS) or the server is unreachable.
+      show('bad', `${method} ${path}\nThe browser blocked the call or the API is not reachable.\n\n${err}\n\n` +
+        `If the API is running, this page's origin (${location.origin}) is probably not in Cors:AllowedOrigins. ` +
+        `Open DevTools > Console for the exact CORS message.`);
+      return null;
+    }
+  }
+
+  document.getElementById('login').onclick = async () => {
+    const data = await call('POST', '/api/auth/login',
+      { username: document.getElementById('u').value, password: document.getElementById('p').value });
+    if (data && data.accessToken) { token = data.accessToken; out.textContent += '\n\n(token stored in memory)'; }
+  };
+  document.getElementById('tasks').onclick = () => call('GET', '/api/tasks?pageSize=3');
+  document.getElementById('me-call').onclick = () => call('GET', '/api/auth/me');
+</script>
+</body>
+</html>
