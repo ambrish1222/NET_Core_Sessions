@@ -1,0 +1,103 @@
+### Session 15 | the Session 14 API, now covered by automated tests (see ../../README.md)
+### Works with the VS Code "REST Client" extension and Visual Studio's .http support.
+### Run the API in Development first. Demo users: asha / Admin@123, rohan / Manager@123, meera / User@1234
+
+@baseUrl = http://localhost:5080
+
+### 1. Log in as each role (request names let us reuse the token). NOTE: 5 logins per minute per IP!
+# @name loginAdmin
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{ "username": "asha", "password": "Admin@123" }
+
+###
+# @name loginManager
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{ "username": "rohan", "password": "Manager@123" }
+
+###
+# @name loginUser
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{ "username": "meera", "password": "User@1234" }
+
+###
+@adminToken = {{loginAdmin.response.body.accessToken}}
+@managerToken = {{loginManager.response.body.accessToken}}
+@userToken = {{loginUser.response.body.accessToken}}
+
+### 2. Who am I? Look at "permissions": Admin has 3, Manager has 1, User has none (slide 9)
+GET {{baseUrl}}/api/auth/me
+Authorization: Bearer {{adminToken}}
+
+###
+GET {{baseUrl}}/api/auth/me
+Authorization: Bearer {{managerToken}}
+
+###
+GET {{baseUrl}}/api/auth/me
+Authorization: Bearer {{userToken}}
+
+### 3. 401: no token (who are you?)
+GET {{baseUrl}}/api/tasks
+
+### 4. 403: logged in, but no tasks.delete permission (replace 1 with a real task id)
+DELETE {{baseUrl}}/api/tasks/1
+Authorization: Bearer {{userToken}}
+
+###
+### 5. 403: Manager has tasks.update.any but NOT tasks.delete
+DELETE {{baseUrl}}/api/tasks/1
+Authorization: Bearer {{managerToken}}
+
+###
+### 6. 204: Admin has tasks.delete  (404 if the task is already gone)
+DELETE {{baseUrl}}/api/tasks/1
+Authorization: Bearer {{adminToken}}
+
+### 7. 403: only users.manage may create users
+POST {{baseUrl}}/api/users
+Authorization: Bearer {{managerToken}}
+Content-Type: application/json
+
+{ "name": "New Person", "username": "new.person", "password": "Password1" }
+
+### 8. 400: validation (slide 18). Username may contain only letters, digits, . _ -
+POST {{baseUrl}}/api/users
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{ "name": "Bad", "username": "bad name!", "password": "Password1" }
+
+### 9. 400: userId must be at least 1
+POST {{baseUrl}}/api/tasks
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{ "title": "invalid owner", "priority": "Low", "userId": 0 }
+
+### 10. CORS preflight, allowed origin -> 204 with Access-Control-Allow-Origin (slide 12)
+OPTIONS {{baseUrl}}/api/tasks
+Origin: http://localhost:4200
+Access-Control-Request-Method: POST
+Access-Control-Request-Headers: authorization,content-type
+
+### 11. CORS preflight, blocked origin -> NO Access-Control-Allow-Origin header
+OPTIONS {{baseUrl}}/api/tasks
+Origin: http://evil.example
+Access-Control-Request-Method: POST
+Access-Control-Request-Headers: authorization,content-type
+
+### 12. Rate limit: send this 6+ times within a minute -> 429 with a Retry-After header (slide 17)
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{ "username": "asha", "password": "wrong-password" }
+
+### 13. Security headers: inspect the response headers (nosniff, DENY, no-referrer, no Server)
+GET {{baseUrl}}/api/tasks
+Authorization: Bearer {{userToken}}
