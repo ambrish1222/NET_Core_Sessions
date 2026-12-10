@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Untitled Document.md</title>
+  <style>
+  @import url("https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.9.0-alpha2/katex.min.css");
+
+  body {
+    font-family: Georgia, Cambria, serif;
+    font-size: 14px;
+    line-height: 1.7;
+    color: #373D49;
+    max-width: 800px;
+    margin: 0 auto;
+    padding: 2rem;
+  }
+  h1, h2, h3, h4, h5, h6 {
+    font-family: "Source Sans Pro", "Helvetica Neue", Helvetica, Arial, sans-serif;
+    font-weight: 600;
+    margin-top: 1.5em;
+    margin-bottom: 0.5em;
+  }
+  h1 { font-size: 2em; }
+  h2 { font-size: 1.5em; }
+  h3 { font-size: 1.25em; }
+  a { color: #35D7BB; text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  code {
+    font-family: "Ubuntu Mono", Monaco, monospace;
+    background: #F5F7FA;
+    padding: 0.2em 0.4em;
+    border-radius: 3px;
+  }
+  pre {
+    background: #F5F7FA;
+    padding: 1em;
+    border-radius: 3px;
+    overflow-x: auto;
+  }
+  .hljs {
+    display: block;
+    overflow-x: auto;
+    padding: 0;
+    color: #333;
+  }
+  pre code { background: none; padding: 0; }
+  blockquote {
+    border-left: 3px solid #A0AABF;
+    padding-left: 1em;
+    margin-left: 0;
+    font-style: italic;
+    color: #666;
+  }
+  table {
+    border-collapse: collapse;
+    width: 100%;
+  }
+  th, td {
+    border: 1px solid #E8E8E8;
+    padding: 0.5em;
+    text-align: left;
+  }
+  th {
+    background: #F5F7FA;
+    font-weight: 600;
+  }
+  #preview .table {
+    width: auto;
+  }
+  img {
+    max-width: 100%;
+    height: auto;
+  }
+  .katex-display {
+    overflow-x: auto;
+    overflow-y: hidden;
+  }
+</style>
+</head>
+<body id="preview">
+<h1 class="code-line has-line-data" data-line-start="0" data-line-end="1"><a id="Session_08_Practical_Exercises_Solutions_0"></a>Session 08: Practical Exercises &amp; Solutions</h1>
+<h2 class="code-line has-line-data" data-line-start="1" data-line-end="2"><a id="Controllers_Services_Mapping_Complete_API_Flow_Fresher_Beginner_Guide_1"></a>Controllers, Services, Mapping &amp; Complete API Flow (Fresher / Beginner Guide)</h2>
+<hr>
+<h3 class="code-line has-line-data" data-line-start="5" data-line-end="6"><a id="Overview_Learning_Goals_5"></a>Overview &amp; Learning Goals</h3>
+<p class="has-line-data" data-line-start="6" data-line-end="7">In this session, you learned how to maintain clean, scalable code by applying the <strong>Thin Controller Pattern</strong>, extracting business logic into a dedicated <strong>Service Layer</strong>, mapping between domain entities and DTOs using <strong>C# Extension Methods</strong>, and tracing the complete <strong>Request-to-Response Flow</strong> through each architectural boundary.</p>
+<p class="has-line-data" data-line-start="8" data-line-end="9">By completing these exercises, you will:</p>
+<ol>
+<li class="has-line-data" data-line-start="9" data-line-end="10">Refactor a “fat” controller into a clean, thin controller that delegates to <code>ITaskService</code>.</li>
+<li class="has-line-data" data-line-start="10" data-line-end="11">Write static C# extension methods for mapping (<code>ToDto()</code>, <code>ToEntity()</code>).</li>
+<li class="has-line-data" data-line-start="11" data-line-end="13">Handle business rule validation in the service layer before persistence.</li>
+</ol>
+<hr>
+<h3 class="code-line has-line-data" data-line-start="15" data-line-end="16"><a id="Exercise_1_The_Thin_Controller_Pattern_15"></a>Exercise 1: The Thin Controller Pattern</h3>
+<h4 class="code-line has-line-data" data-line-start="17" data-line-end="18"><a id="Why_Thin_Controllers_17"></a>Why “Thin Controllers”?</h4>
+<blockquote>
+<p class="has-line-data" data-line-start="18" data-line-end="20">[!IMPORTANT]<br>
+A controller’s only responsibility is <strong>HTTP orchestration</strong>: receiving the HTTP request, extracting parameters, calling the service layer, and returning the proper HTTP status code (<code>Ok</code>, <code>CreatedAtAction</code>, <code>NotFound</code>).</p>
+<p class="has-line-data" data-line-start="21" data-line-end="22">A controller should <strong>NEVER</strong> calculate business logic, write SQL queries, or talk directly to database tables!</p>
+</blockquote>
+<h4 class="code-line has-line-data" data-line-start="23" data-line-end="24"><a id="Architecture_Diagram_23"></a>Architecture Diagram</h4>
+<pre><code class="has-line-data" data-line-start="25" data-line-end="42">HTTP Request
+     │
+     ▼
+┌──────────────────────────┐
+│  TasksController (Thin)  │ ◄── Handles routing, status codes &amp; parameter binding
+└────────────┬─────────────┘
+             │ Calls ITaskService
+             ▼
+┌──────────────────────────┐
+│   TaskService (Logic)    │ ◄── Enforces validation, business rules &amp; status transitions
+└────────────┬─────────────┘
+             │ Calls ITaskRepository
+             ▼
+┌──────────────────────────┐
+│ TaskRepository (Storage) │ ◄── Reads/writes to database or RAM
+└──────────────────────────┘
+</code></pre>
+<h4 class="code-line has-line-data" data-line-start="43" data-line-end="44"><a id="Refactored_Thin_Controller_ControllersTasksControllercs_43"></a>Refactored Thin Controller (<code>Controllers/TasksController.cs</code>)</h4>
+<pre><code class="has-line-data language-csharp" data-line-start="45" data-line-end="87"><span class="hljs-keyword">using</span> Microsoft.AspNetCore.Mvc;
+<span class="hljs-keyword">using</span> TaskMaster.Api.DTOs;
+<span class="hljs-keyword">using</span> TaskMaster.Api.Services;
+
+<span class="hljs-keyword">namespace</span> <span class="hljs-title">TaskMaster.Api.Controllers</span>;
+
+[<span class="hljs-meta">ApiController</span>]
+[<span class="hljs-meta">Route(<span class="hljs-string">&quot;api/[controller]&quot;</span>)</span>]
+<span class="hljs-keyword">public</span> <span class="hljs-keyword">class</span> <span class="hljs-title">TasksController</span> : <span class="hljs-title">ControllerBase</span>
+{
+    <span class="hljs-keyword">private</span> <span class="hljs-keyword">readonly</span> ITaskService _taskService;
+
+    <span class="hljs-comment">// The service is injected by the DI container</span>
+    <span class="hljs-function"><span class="hljs-keyword">public</span> <span class="hljs-title">TasksController</span>(<span class="hljs-params">ITaskService taskService</span>)</span>
+    {
+        _taskService = taskService;
+    }
+
+    [<span class="hljs-meta">HttpGet</span>]
+    <span class="hljs-keyword">public</span> <span class="hljs-keyword">async</span> Task&lt;ActionResult&lt;IEnumerable&lt;TaskResponseDto&gt;&gt;&gt; GetAll(CancellationToken ct)
+    {
+        <span class="hljs-keyword">var</span> result = <span class="hljs-keyword">await</span> _taskService.GetAllTasksAsync(ct);
+        <span class="hljs-keyword">return</span> Ok(result);
+    }
+
+    [<span class="hljs-meta">HttpGet(<span class="hljs-string">&quot;{id:int}&quot;</span>)</span>]
+    <span class="hljs-keyword">public</span> <span class="hljs-keyword">async</span> Task&lt;ActionResult&lt;TaskResponseDto&gt;&gt; GetById(<span class="hljs-built_in">int</span> id, CancellationToken ct)
+    {
+        <span class="hljs-keyword">var</span> task = <span class="hljs-keyword">await</span> _taskService.GetTaskByIdAsync(id, ct);
+        <span class="hljs-keyword">if</span> (task == <span class="hljs-literal">null</span>) <span class="hljs-keyword">return</span> NotFound(<span class="hljs-keyword">new</span> { message = <span class="hljs-string">$&quot;Task <span class="hljs-subst">{id}</span> was not found.&quot;</span> });
+
+        <span class="hljs-keyword">return</span> Ok(task);
+    }
+
+    [<span class="hljs-meta">HttpPost</span>]
+    <span class="hljs-keyword">public</span> <span class="hljs-keyword">async</span> Task&lt;ActionResult&lt;TaskResponseDto&gt;&gt; Create([FromBody] CreateTaskRequestDto request, CancellationToken ct)
+    {
+        <span class="hljs-keyword">var</span> createdTask = <span class="hljs-keyword">await</span> _taskService.CreateTaskAsync(request, ct);
+        <span class="hljs-keyword">return</span> CreatedAtAction(<span class="hljs-keyword">nameof</span>(GetById), <span class="hljs-keyword">new</span> { id = createdTask.Id }, createdTask);
+    }
+}
+</code></pre>
+<hr>
+<h3 class="code-line has-line-data" data-line-start="90" data-line-end="91"><a id="Exercise_2_Clean_DTO_Mapping_with_Extension_Methods_90"></a>Exercise 2: Clean DTO Mapping with Extension Methods</h3>
+<h4 class="code-line has-line-data" data-line-start="92" data-line-end="93"><a id="Problem_Statement_92"></a>Problem Statement</h4>
+<p class="has-line-data" data-line-start="93" data-line-end="94">Instead of copying properties manually inside controllers (<code>new TaskResponseDto(task.Id, task.Title...)</code>), create a static mapping class using C# <strong>Extension Methods</strong> for clean, readable transformations.</p>
+<h4 class="code-line has-line-data" data-line-start="95" data-line-end="96"><a id="Complete_Working_Solution_MappingTaskMappingExtensionscs_95"></a>Complete Working Solution (<code>Mapping/TaskMappingExtensions.cs</code>)</h4>
+<pre><code class="has-line-data language-csharp" data-line-start="97" data-line-end="129"><span class="hljs-keyword">using</span> TaskMaster.Api.DTOs;
+<span class="hljs-keyword">using</span> TaskMaster.Api.Models;
+
+<span class="hljs-keyword">namespace</span> <span class="hljs-title">TaskMaster.Api.Mapping</span>;
+
+<span class="hljs-keyword">public</span> <span class="hljs-keyword">static</span> <span class="hljs-keyword">class</span> <span class="hljs-title">TaskMappingExtensions</span>
+{
+    <span class="hljs-comment">// 1. Transform Entity -&gt; Response DTO</span>
+    <span class="hljs-function"><span class="hljs-keyword">public</span> <span class="hljs-keyword">static</span> TaskResponseDto <span class="hljs-title">ToDto</span>(<span class="hljs-params"><span class="hljs-keyword">this</span> TaskItem task</span>)</span>
+    {
+        <span class="hljs-keyword">return</span> <span class="hljs-keyword">new</span> TaskResponseDto(
+            task.Id,
+            task.Title,
+            task.Status.ToString(),
+            (<span class="hljs-built_in">int</span>)task.Priority
+        );
+    }
+
+    <span class="hljs-comment">// 2. Transform Create DTO -&gt; Entity</span>
+    <span class="hljs-function"><span class="hljs-keyword">public</span> <span class="hljs-keyword">static</span> TaskItem <span class="hljs-title">ToEntity</span>(<span class="hljs-params"><span class="hljs-keyword">this</span> CreateTaskRequestDto dto</span>)</span>
+    {
+        <span class="hljs-keyword">return</span> <span class="hljs-keyword">new</span> TaskItem
+        {
+            Title = dto.Title.Trim(),
+            Description = dto.Description?.Trim(),
+            Priority = (TaskPriority)dto.Priority,
+            Status = TaskStatus.Pending,
+            DueDate = dto.DueDate
+        };
+    }
+}
+</code></pre>
+<h4 class="code-line has-line-data" data-line-start="130" data-line-end="131"><a id="Why_Extension_Methods_Win_130"></a>Why Extension Methods Win</h4>
+<p class="has-line-data" data-line-start="131" data-line-end="134">Notice the <code>this</code> keyword before the first parameter:<br>
+<code>public static TaskResponseDto ToDto(this TaskItem task)</code><br>
+This allows you to call <code>.ToDto()</code> as if it were a native method on the object:</p>
+<pre><code class="has-line-data language-csharp" data-line-start="135" data-line-end="138">TaskItem task = <span class="hljs-keyword">await</span> _repository.GetByIdAsync(id);
+TaskResponseDto dto = task.ToDto(); <span class="hljs-comment">// Extremely clean and expressive!</span>
+</code></pre>
+<hr>
+<h3 class="code-line has-line-data" data-line-start="141" data-line-end="142"><a id="Exercise_3_Complete_RequesttoResponse_Service_Implementation_141"></a>Exercise 3: Complete Request-to-Response Service Implementation</h3>
+<h4 class="code-line has-line-data" data-line-start="143" data-line-end="144"><a id="Complete_Service_Implementation_ServicesTaskServicecs_143"></a>Complete Service Implementation (<code>Services/TaskService.cs</code>)</h4>
+<pre><code class="has-line-data language-csharp" data-line-start="145" data-line-end="199"><span class="hljs-keyword">using</span> TaskMaster.Api.DTOs;
+<span class="hljs-keyword">using</span> TaskMaster.Api.Mapping;
+<span class="hljs-keyword">using</span> TaskMaster.Api.Repositories;
+
+<span class="hljs-keyword">namespace</span> <span class="hljs-title">TaskMaster.Api.Services</span>;
+
+<span class="hljs-keyword">public</span> <span class="hljs-keyword">interface</span> <span class="hljs-title">ITaskService</span>
+{
+    Task&lt;IEnumerable&lt;TaskResponseDto&gt;&gt; GetAllTasksAsync(CancellationToken ct);
+    Task&lt;TaskResponseDto?&gt; GetTaskByIdAsync(<span class="hljs-built_in">int</span> id, CancellationToken ct);
+    <span class="hljs-function">Task&lt;TaskResponseDto&gt; <span class="hljs-title">CreateTaskAsync</span>(<span class="hljs-params">CreateTaskRequestDto request, CancellationToken ct</span>)</span>;
+}
+
+<span class="hljs-keyword">public</span> <span class="hljs-keyword">class</span> <span class="hljs-title">TaskService</span> : <span class="hljs-title">ITaskService</span>
+{
+    <span class="hljs-keyword">private</span> <span class="hljs-keyword">readonly</span> ITaskRepository _repository;
+
+    <span class="hljs-function"><span class="hljs-keyword">public</span> <span class="hljs-title">TaskService</span>(<span class="hljs-params">ITaskRepository repository</span>)</span>
+    {
+        _repository = repository;
+    }
+
+    <span class="hljs-keyword">public</span> <span class="hljs-keyword">async</span> Task&lt;IEnumerable&lt;TaskResponseDto&gt;&gt; GetAllTasksAsync(CancellationToken ct)
+    {
+        <span class="hljs-keyword">var</span> entities = <span class="hljs-keyword">await</span> _repository.GetAllAsync(ct);
+        <span class="hljs-comment">// Map entire collection using LINQ + our extension method:</span>
+        <span class="hljs-keyword">return</span> entities.Select(e =&gt; e.ToDto());
+    }
+
+    <span class="hljs-keyword">public</span> <span class="hljs-keyword">async</span> Task&lt;TaskResponseDto?&gt; GetTaskByIdAsync(<span class="hljs-built_in">int</span> id, CancellationToken ct)
+    {
+        <span class="hljs-keyword">var</span> entity = <span class="hljs-keyword">await</span> _repository.GetByIdAsync(id, ct);
+        <span class="hljs-keyword">return</span> entity?.ToDto();
+    }
+
+    <span class="hljs-function"><span class="hljs-keyword">public</span> <span class="hljs-keyword">async</span> Task&lt;TaskResponseDto&gt; <span class="hljs-title">CreateTaskAsync</span>(<span class="hljs-params">CreateTaskRequestDto request, CancellationToken ct</span>)</span>
+    {
+        <span class="hljs-comment">// Business Rule: Validate deadline</span>
+        <span class="hljs-keyword">if</span> (request.DueDate &lt; DateTime.UtcNow)
+        {
+            <span class="hljs-keyword">throw</span> <span class="hljs-keyword">new</span> ArgumentException(<span class="hljs-string">&quot;Due date cannot be in the past.&quot;</span>);
+        }
+
+        <span class="hljs-comment">// Convert DTO to entity using extension method</span>
+        <span class="hljs-keyword">var</span> entity = request.ToEntity();
+
+        <span class="hljs-comment">// Save through repository</span>
+        <span class="hljs-keyword">await</span> _repository.AddAsync(entity, ct);
+
+        <span class="hljs-comment">// Return response DTO</span>
+        <span class="hljs-keyword">return</span> entity.ToDto();
+    }
+}
+</code></pre>
+<h4 class="code-line has-line-data" data-line-start="200" data-line-end="201"><a id="Summary_of_the_Request_Pipeline_Flow_200"></a>Summary of the Request Pipeline Flow:</h4>
+<ol>
+<li class="has-line-data" data-line-start="201" data-line-end="202"><strong>Client</strong> sends <code>POST /api/tasks</code> with JSON payload.</li>
+<li class="has-line-data" data-line-start="202" data-line-end="203"><strong>Kestrel</strong> receives raw bytes and parses HTTP headers.</li>
+<li class="has-line-data" data-line-start="203" data-line-end="204"><strong>Routing Middleware</strong> matches route to <code>TasksController.Create</code>.</li>
+<li class="has-line-data" data-line-start="204" data-line-end="205"><strong>Model Binder</strong> deserializes JSON into <code>CreateTaskRequestDto</code>.</li>
+<li class="has-line-data" data-line-start="205" data-line-end="206"><strong>Controller</strong> calls <code>_taskService.CreateTaskAsync(request)</code>.</li>
+<li class="has-line-data" data-line-start="206" data-line-end="207"><strong>Service</strong> checks business rules (e.g. deadline is not in the past) and maps DTO to Entity.</li>
+<li class="has-line-data" data-line-start="207" data-line-end="208"><strong>Repository</strong> persists the entity to storage.</li>
+<li class="has-line-data" data-line-start="208" data-line-end="209"><strong>Controller</strong> returns <code>201 Created</code> with <code>Location</code> header and response JSON.</li>
+</ol>
+
+</body>
+</html>

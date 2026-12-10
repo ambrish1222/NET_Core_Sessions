@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Untitled Document.md</title>
+  <style>
+  @import url("https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.9.0-alpha2/katex.min.css");
+
+  body {
+    font-family: Georgia, Cambria, serif;
+    font-size: 14px;
+    line-height: 1.7;
+    color: #373D49;
+    max-width: 800px;
+    margin: 0 auto;
+    padding: 2rem;
+  }
+  h1, h2, h3, h4, h5, h6 {
+    font-family: "Source Sans Pro", "Helvetica Neue", Helvetica, Arial, sans-serif;
+    font-weight: 600;
+    margin-top: 1.5em;
+    margin-bottom: 0.5em;
+  }
+  h1 { font-size: 2em; }
+  h2 { font-size: 1.5em; }
+  h3 { font-size: 1.25em; }
+  a { color: #35D7BB; text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  code {
+    font-family: "Ubuntu Mono", Monaco, monospace;
+    background: #F5F7FA;
+    padding: 0.2em 0.4em;
+    border-radius: 3px;
+  }
+  pre {
+    background: #F5F7FA;
+    padding: 1em;
+    border-radius: 3px;
+    overflow-x: auto;
+  }
+  .hljs {
+    display: block;
+    overflow-x: auto;
+    padding: 0;
+    color: #333;
+  }
+  pre code { background: none; padding: 0; }
+  blockquote {
+    border-left: 3px solid #A0AABF;
+    padding-left: 1em;
+    margin-left: 0;
+    font-style: italic;
+    color: #666;
+  }
+  table {
+    border-collapse: collapse;
+    width: 100%;
+  }
+  th, td {
+    border: 1px solid #E8E8E8;
+    padding: 0.5em;
+    text-align: left;
+  }
+  th {
+    background: #F5F7FA;
+    font-weight: 600;
+  }
+  #preview .table {
+    width: auto;
+  }
+  img {
+    max-width: 100%;
+    height: auto;
+  }
+  .katex-display {
+    overflow-x: auto;
+    overflow-y: hidden;
+  }
+</style>
+</head>
+<body id="preview">
+<h1 class="code-line has-line-data" data-line-start="0" data-line-end="1"><a id="Session_13_Practical_Exercises_Solutions_0"></a>Session 13: Practical Exercises &amp; Solutions</h1>
+<h2 class="code-line has-line-data" data-line-start="1" data-line-end="2"><a id="Authentication_Mechanics_JWT_Bearer_Token_Implementation_Fresher_Beginner_Guide_1"></a>Authentication Mechanics &amp; JWT Bearer Token Implementation (Fresher / Beginner Guide)</h2>
+<hr>
+<h3 class="code-line has-line-data" data-line-start="5" data-line-end="6"><a id="Overview_Learning_Goals_5"></a>Overview &amp; Learning Goals</h3>
+<p class="has-line-data" data-line-start="6" data-line-end="7">In this session, you learned the critical difference between <strong>Authentication</strong> (<em>Who are you?</em>) and <strong>Authorization</strong> (<em>What permissions do you have?</em>). You will implement industry-standard <strong>JSON Web Token (JWT) Bearer Authentication</strong>, secure password hashing using salted cryptographic algorithms, issue signed JWT tokens upon login, and secure API endpoints with <code>[Authorize]</code>.</p>
+<p class="has-line-data" data-line-start="8" data-line-end="9">By completing these exercises, you will:</p>
+<ol>
+<li class="has-line-data" data-line-start="9" data-line-end="10">Implement secure password hashing and salt verification (never store plain text passwords).</li>
+<li class="has-line-data" data-line-start="10" data-line-end="11">Generate cryptographically signed JWT Bearer tokens with user claims (<code>Id</code>, <code>Email</code>, <code>Role</code>).</li>
+<li class="has-line-data" data-line-start="11" data-line-end="12">Configure JWT Bearer middleware in <code>Program.cs</code> with validation parameters.</li>
+<li class="has-line-data" data-line-start="12" data-line-end="14">Protect API endpoints so unauthenticated requests receive <code>401 Unauthorized</code>.</li>
+</ol>
+<hr>
+<h3 class="code-line has-line-data" data-line-start="16" data-line-end="17"><a id="Anatomy_of_a_JSON_Web_Token_JWT_16"></a>Anatomy of a JSON Web Token (JWT)</h3>
+<p class="has-line-data" data-line-start="17" data-line-end="18">A JWT is a string composed of three base64url-encoded parts separated by periods (<code>.</code>):</p>
+<pre><code class="has-line-data" data-line-start="19" data-line-end="24">eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxIiwicm9sZSI6IkFkbWluIn0.s4gK9s0_2dK8f...
+└──────────────┬────────────────────┘ └──────────────────┬───────────────┘ └────────┬────────┘
+             Header                                   Payload                   Signature
+       (Algorithm &amp; Type)                        (Claims &amp; Data)        (HMACSHA256 Secret Key)
+</code></pre>
+<hr>
+<h3 class="code-line has-line-data" data-line-start="27" data-line-end="28"><a id="Exercise_1_Password_Hashing_Service_PasswordHashercs_27"></a>Exercise 1: Password Hashing Service (<code>PasswordHasher.cs</code>)</h3>
+<h4 class="code-line has-line-data" data-line-start="29" data-line-end="30"><a id="RealWorld_Security_Rule_29"></a>Real-World Security Rule</h4>
+<p class="has-line-data" data-line-start="30" data-line-end="31"><strong>Never store plain-text passwords in a database.</strong> If the database is compromised, attackers can immediately access user accounts. Modern systems use cryptographically secure salted hashes (e.g., PBKDF2, BCrypt, or Argon2).</p>
+<h4 class="code-line has-line-data" data-line-start="32" data-line-end="33"><a id="Complete_Working_Solution_ServicesPasswordHashercs_32"></a>Complete Working Solution (<code>Services/PasswordHasher.cs</code>)</h4>
+<pre><code class="has-line-data language-csharp" data-line-start="35" data-line-end="89"><span class="hljs-keyword">using</span> System.Security.Cryptography;
+
+<span class="hljs-keyword">namespace</span> <span class="hljs-title">TaskMaster.Services</span>;
+
+<span class="hljs-keyword">public</span> <span class="hljs-keyword">interface</span> <span class="hljs-title">IPasswordHasher</span>
+{
+    <span class="hljs-function"><span class="hljs-built_in">string</span> <span class="hljs-title">HashPassword</span>(<span class="hljs-params"><span class="hljs-built_in">string</span> password</span>)</span>;
+    <span class="hljs-function"><span class="hljs-built_in">bool</span> <span class="hljs-title">VerifyPassword</span>(<span class="hljs-params"><span class="hljs-built_in">string</span> password, <span class="hljs-built_in">string</span> passwordHash</span>)</span>;
+}
+
+<span class="hljs-keyword">public</span> <span class="hljs-keyword">class</span> <span class="hljs-title">PasswordHasher</span> : <span class="hljs-title">IPasswordHasher</span>
+{
+    <span class="hljs-keyword">private</span> <span class="hljs-keyword">const</span> <span class="hljs-built_in">int</span> SaltSize = <span class="hljs-number">16</span>; <span class="hljs-comment">// 128-bit salt</span>
+    <span class="hljs-keyword">private</span> <span class="hljs-keyword">const</span> <span class="hljs-built_in">int</span> HashSize = <span class="hljs-number">32</span>; <span class="hljs-comment">// 256-bit subkey</span>
+    <span class="hljs-keyword">private</span> <span class="hljs-keyword">const</span> <span class="hljs-built_in">int</span> Iterations = <span class="hljs-number">100</span>_000; <span class="hljs-comment">// PBKDF2 iteration count</span>
+
+    <span class="hljs-function"><span class="hljs-keyword">public</span> <span class="hljs-built_in">string</span> <span class="hljs-title">HashPassword</span>(<span class="hljs-params"><span class="hljs-built_in">string</span> password</span>)</span>
+    {
+        <span class="hljs-comment">// 1. Generate a cryptographically strong random salt</span>
+        <span class="hljs-built_in">byte</span>[] salt = RandomNumberGenerator.GetBytes(SaltSize);
+
+        <span class="hljs-comment">// 2. Derive a 256-bit subkey using PBKDF2</span>
+        <span class="hljs-built_in">byte</span>[] hash = Rfc2898DeriveBytes.Pbkdf2(
+            password,
+            salt,
+            Iterations,
+            HashAlgorithmName.SHA256,
+            HashSize);
+
+        <span class="hljs-comment">// 3. Format result: {Iterations}.{SaltBase64}.{HashBase64}</span>
+        <span class="hljs-keyword">return</span> <span class="hljs-string">$&quot;<span class="hljs-subst">{Iterations}</span>.<span class="hljs-subst">{Convert.ToBase64String(salt)}</span>.<span class="hljs-subst">{Convert.ToBase64String(hash)}</span>&quot;</span>;
+    }
+
+    <span class="hljs-function"><span class="hljs-keyword">public</span> <span class="hljs-built_in">bool</span> <span class="hljs-title">VerifyPassword</span>(<span class="hljs-params"><span class="hljs-built_in">string</span> password, <span class="hljs-built_in">string</span> passwordHash</span>)</span>
+    {
+        <span class="hljs-keyword">var</span> parts = passwordHash.Split(<span class="hljs-string">&#x27;.&#x27;</span>);
+        <span class="hljs-keyword">if</span> (parts.Length != <span class="hljs-number">3</span>) <span class="hljs-keyword">return</span> <span class="hljs-literal">false</span>;
+
+        <span class="hljs-keyword">var</span> iterations = <span class="hljs-built_in">int</span>.Parse(parts[<span class="hljs-number">0</span>]);
+        <span class="hljs-keyword">var</span> salt = Convert.FromBase64String(parts[<span class="hljs-number">1</span>]);
+        <span class="hljs-keyword">var</span> expectedHash = Convert.FromBase64String(parts[<span class="hljs-number">2</span>]);
+
+        <span class="hljs-built_in">byte</span>[] actualHash = Rfc2898DeriveBytes.Pbkdf2(
+            password,
+            salt,
+            iterations,
+            HashAlgorithmName.SHA256,
+            expectedHash.Length);
+
+        <span class="hljs-comment">// Fixed-time comparison prevents timing attacks</span>
+        <span class="hljs-keyword">return</span> CryptographicOperations.FixedTimeEquals(actualHash, expectedHash);
+    }
+}
+</code></pre>
+<hr>
+<h3 class="code-line has-line-data" data-line-start="92" data-line-end="93"><a id="Exercise_2_Token_Service_for_JWT_Generation_92"></a>Exercise 2: Token Service for JWT Generation</h3>
+<h4 class="code-line has-line-data" data-line-start="94" data-line-end="95"><a id="RealWorld_Scenario_94"></a>Real-World Scenario</h4>
+<p class="has-line-data" data-line-start="95" data-line-end="96">When a user provides valid login credentials, the server generates a signed JWT token containing the user’s ID, email, and roles as <strong>claims</strong>. The client sends this token in the <code>Authorization: Bearer &lt;token&gt;</code> header for all subsequent API calls.</p>
+<h4 class="code-line has-line-data" data-line-start="97" data-line-end="98"><a id="Complete_Working_Solution_ServicesTokenServicecs_97"></a>Complete Working Solution (<code>Services/TokenService.cs</code>)</h4>
+<pre><code class="has-line-data language-csharp" data-line-start="100" data-line-end="156"><span class="hljs-keyword">using</span> System.IdentityModel.Tokens.Jwt;
+<span class="hljs-keyword">using</span> System.Security.Claims;
+<span class="hljs-keyword">using</span> System.Text;
+<span class="hljs-keyword">using</span> Microsoft.IdentityModel.Tokens;
+<span class="hljs-keyword">using</span> TaskMaster.Entities;
+
+<span class="hljs-keyword">namespace</span> <span class="hljs-title">TaskMaster.Services</span>;
+
+<span class="hljs-keyword">public</span> <span class="hljs-keyword">interface</span> <span class="hljs-title">ITokenService</span>
+{
+    <span class="hljs-function"><span class="hljs-built_in">string</span> <span class="hljs-title">GenerateToken</span>(<span class="hljs-params">User user, <span class="hljs-built_in">string</span> role</span>)</span>;
+}
+
+<span class="hljs-keyword">public</span> <span class="hljs-keyword">class</span> <span class="hljs-title">TokenService</span> : <span class="hljs-title">ITokenService</span>
+{
+    <span class="hljs-keyword">private</span> <span class="hljs-keyword">readonly</span> IConfiguration _config;
+
+    <span class="hljs-function"><span class="hljs-keyword">public</span> <span class="hljs-title">TokenService</span>(<span class="hljs-params">IConfiguration config</span>)</span>
+    {
+        _config = config;
+    }
+
+    <span class="hljs-function"><span class="hljs-keyword">public</span> <span class="hljs-built_in">string</span> <span class="hljs-title">GenerateToken</span>(<span class="hljs-params">User user, <span class="hljs-built_in">string</span> role</span>)</span>
+    {
+        <span class="hljs-keyword">var</span> secretKey = _config[<span class="hljs-string">&quot;Jwt:Key&quot;</span>] 
+            ?? <span class="hljs-keyword">throw</span> <span class="hljs-keyword">new</span> InvalidOperationException(<span class="hljs-string">&quot;Jwt:Key is not configured in appsettings.json.&quot;</span>);
+
+        <span class="hljs-keyword">var</span> key = <span class="hljs-keyword">new</span> SymmetricSecurityKey(Encoding.UTF8.GetBytes(secretKey));
+        <span class="hljs-keyword">var</span> credentials = <span class="hljs-keyword">new</span> SigningCredentials(key, SecurityAlgorithms.HmacSha256);
+
+        <span class="hljs-comment">// Claims represent verifiable statements about the user</span>
+        <span class="hljs-keyword">var</span> claims = <span class="hljs-keyword">new</span> List&lt;Claim&gt;
+        {
+            <span class="hljs-keyword">new</span>(JwtRegisteredClaimNames.Sub, user.Id.ToString()),
+            <span class="hljs-keyword">new</span>(JwtRegisteredClaimNames.Email, user.Email),
+            <span class="hljs-keyword">new</span>(ClaimTypes.Name, user.Username),
+            <span class="hljs-keyword">new</span>(ClaimTypes.Role, role),
+            <span class="hljs-keyword">new</span>(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString()) <span class="hljs-comment">// Unique Token ID</span>
+        };
+
+        <span class="hljs-keyword">var</span> tokenDescriptor = <span class="hljs-keyword">new</span> SecurityTokenDescriptor
+        {
+            Subject = <span class="hljs-keyword">new</span> ClaimsIdentity(claims),
+            Expires = DateTime.UtcNow.AddHours(<span class="hljs-number">2</span>), <span class="hljs-comment">// Token expires in 2 hours</span>
+            Issuer = _config[<span class="hljs-string">&quot;Jwt:Issuer&quot;</span>],
+            Audience = _config[<span class="hljs-string">&quot;Jwt:Audience&quot;</span>],
+            SigningCredentials = credentials
+        };
+
+        <span class="hljs-keyword">var</span> tokenHandler = <span class="hljs-keyword">new</span> JwtSecurityTokenHandler();
+        <span class="hljs-keyword">var</span> token = tokenHandler.CreateToken(tokenDescriptor);
+
+        <span class="hljs-keyword">return</span> tokenHandler.WriteToken(token);
+    }
+}
+</code></pre>
+<hr>
+<h3 class="code-line has-line-data" data-line-start="159" data-line-end="160"><a id="Exercise_3_AuthController_Securing_Routes_with_Authorize_159"></a>Exercise 3: AuthController &amp; Securing Routes with <code>[Authorize]</code></h3>
+<h4 class="code-line has-line-data" data-line-start="161" data-line-end="162"><a id="Complete_Working_Solution_ControllersAuthControllercs_161"></a>Complete Working Solution (<code>Controllers/AuthController.cs</code>)</h4>
+<pre><code class="has-line-data language-csharp" data-line-start="164" data-line-end="206"><span class="hljs-keyword">using</span> Microsoft.AspNetCore.Mvc;
+<span class="hljs-keyword">using</span> TaskMaster.DTOs;
+<span class="hljs-keyword">using</span> TaskMaster.Entities;
+<span class="hljs-keyword">using</span> TaskMaster.Services;
+
+<span class="hljs-keyword">namespace</span> <span class="hljs-title">TaskMaster.Controllers</span>;
+
+[<span class="hljs-meta">ApiController</span>]
+[<span class="hljs-meta">Route(<span class="hljs-string">&quot;api/[controller]&quot;</span>)</span>]
+<span class="hljs-keyword">public</span> <span class="hljs-keyword">class</span> <span class="hljs-title">AuthController</span> : <span class="hljs-title">ControllerBase</span>
+{
+    <span class="hljs-keyword">private</span> <span class="hljs-keyword">readonly</span> ITokenService _tokenService;
+    <span class="hljs-keyword">private</span> <span class="hljs-keyword">readonly</span> IPasswordHasher _passwordHasher;
+
+    <span class="hljs-function"><span class="hljs-keyword">public</span> <span class="hljs-title">AuthController</span>(<span class="hljs-params">ITokenService tokenService, IPasswordHasher passwordHasher</span>)</span>
+    {
+        _tokenService = tokenService;
+        _passwordHasher = passwordHasher;
+    }
+
+    [<span class="hljs-meta">HttpPost(<span class="hljs-string">&quot;login&quot;</span>)</span>]
+    <span class="hljs-function"><span class="hljs-keyword">public</span> ActionResult&lt;AuthResponseDto&gt; <span class="hljs-title">Login</span>(<span class="hljs-params">[FromBody] LoginRequestDto request</span>)</span>
+    {
+        <span class="hljs-comment">// In real app, look up user from database:</span>
+        <span class="hljs-comment">// var user = await _userRepo.GetByEmailAsync(request.Email);</span>
+        <span class="hljs-comment">// bool isValid = _passwordHasher.VerifyPassword(request.Password, user.PasswordHash);</span>
+
+        <span class="hljs-keyword">if</span> (request.Email == <span class="hljs-string">&quot;admin@taskmaster.com&quot;</span> &amp;&amp; request.Password == <span class="hljs-string">&quot;AdminPass123!&quot;</span>)
+        {
+            <span class="hljs-keyword">var</span> user = <span class="hljs-keyword">new</span> User { Id = <span class="hljs-number">1</span>, Username = <span class="hljs-string">&quot;admin&quot;</span>, Email = request.Email };
+            <span class="hljs-keyword">var</span> token = _tokenService.GenerateToken(user, role: <span class="hljs-string">&quot;Admin&quot;</span>);
+
+            <span class="hljs-keyword">return</span> Ok(<span class="hljs-keyword">new</span> AuthResponseDto(Token: token, ExpiresInSeconds: <span class="hljs-number">7200</span>));
+        }
+
+        <span class="hljs-keyword">return</span> Unauthorized(<span class="hljs-keyword">new</span> { message = <span class="hljs-string">&quot;Invalid email or password.&quot;</span> }); <span class="hljs-comment">// HTTP 401</span>
+    }
+}
+
+<span class="hljs-function"><span class="hljs-keyword">public</span> <span class="hljs-keyword">record</span> <span class="hljs-title">LoginRequestDto</span>(<span class="hljs-params"><span class="hljs-built_in">string</span> Email, <span class="hljs-built_in">string</span> Password</span>)</span>;
+<span class="hljs-function"><span class="hljs-keyword">public</span> <span class="hljs-keyword">record</span> <span class="hljs-title">AuthResponseDto</span>(<span class="hljs-params"><span class="hljs-built_in">string</span> Token, <span class="hljs-built_in">int</span> ExpiresInSeconds</span>)</span>;
+</code></pre>
+<h4 class="code-line has-line-data" data-line-start="207" data-line-end="208"><a id="Securing_TasksController_with_Authorize_207"></a>Securing <code>TasksController</code> with <code>[Authorize]</code></h4>
+<pre><code class="has-line-data language-csharp" data-line-start="209" data-line-end="228"><span class="hljs-keyword">using</span> Microsoft.AspNetCore.Authorization;
+<span class="hljs-keyword">using</span> Microsoft.AspNetCore.Mvc;
+
+<span class="hljs-keyword">namespace</span> <span class="hljs-title">TaskMaster.Controllers</span>;
+
+[<span class="hljs-meta">Authorize</span>] <span class="hljs-comment">// Enforces authentication on ALL actions in this controller!</span>
+[<span class="hljs-meta">ApiController</span>]
+[<span class="hljs-meta">Route(<span class="hljs-string">&quot;api/[controller]&quot;</span>)</span>]
+<span class="hljs-keyword">public</span> <span class="hljs-keyword">class</span> <span class="hljs-title">TasksController</span> : <span class="hljs-title">ControllerBase</span>
+{
+    [<span class="hljs-meta">HttpGet</span>]
+    <span class="hljs-function"><span class="hljs-keyword">public</span> IActionResult <span class="hljs-title">GetAll</span>()</span>
+    {
+        <span class="hljs-comment">// Extract the authenticated caller&#x27;s user ID from Claims:</span>
+        <span class="hljs-keyword">var</span> userId = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+        <span class="hljs-keyword">return</span> Ok(<span class="hljs-keyword">new</span> { message = <span class="hljs-string">&quot;Authorized access!&quot;</span>, callerId = userId });
+    }
+}
+</code></pre>
+<h4 class="code-line has-line-data" data-line-start="229" data-line-end="230"><a id="Configuring_JWT_in_Programcs_229"></a>Configuring JWT in <code>Program.cs</code></h4>
+<pre><code class="has-line-data language-csharp" data-line-start="231" data-line-end="273"><span class="hljs-keyword">using</span> System.Text;
+<span class="hljs-keyword">using</span> Microsoft.AspNetCore.Authentication.JwtBearer;
+<span class="hljs-keyword">using</span> Microsoft.IdentityModel.Tokens;
+<span class="hljs-keyword">using</span> TaskMaster.Services;
+
+<span class="hljs-keyword">var</span> builder = WebApplication.CreateBuilder(<span class="hljs-keyword">args</span>);
+
+<span class="hljs-comment">// 1. Register Auth Services</span>
+builder.Services.AddSingleton&lt;IPasswordHasher, PasswordHasher&gt;();
+builder.Services.AddScoped&lt;ITokenService, TokenService&gt;();
+
+<span class="hljs-comment">// 2. Configure JWT Bearer Authentication</span>
+<span class="hljs-keyword">var</span> jwtKey = builder.Configuration[<span class="hljs-string">&quot;Jwt:Key&quot;</span>]!;
+builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(options =&gt;
+    {
+        options.TokenValidationParameters = <span class="hljs-keyword">new</span> TokenValidationParameters
+        {
+            ValidateIssuer = <span class="hljs-literal">true</span>,
+            ValidateAudience = <span class="hljs-literal">true</span>,
+            ValidateLifetime = <span class="hljs-literal">true</span>,
+            ValidateIssuerSigningKey = <span class="hljs-literal">true</span>,
+            ValidIssuer = builder.Configuration[<span class="hljs-string">&quot;Jwt:Issuer&quot;</span>],
+            ValidAudience = builder.Configuration[<span class="hljs-string">&quot;Jwt:Audience&quot;</span>],
+            IssuerSigningKey = <span class="hljs-keyword">new</span> SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey)),
+            ClockSkew = TimeSpan.Zero <span class="hljs-comment">// Strict expiration without 5-minute leeway</span>
+        };
+    });
+
+builder.Services.AddAuthorization();
+builder.Services.AddControllers();
+
+<span class="hljs-keyword">var</span> app = builder.Build();
+
+<span class="hljs-comment">// CRITICAL: Order of Middleware</span>
+app.UseHttpsRedirection();
+app.UseAuthentication(); <span class="hljs-comment">// 1. Who are you?</span>
+app.UseAuthorization();  <span class="hljs-comment">// 2. Are you allowed?</span>
+app.MapControllers();
+
+app.Run();
+</code></pre>
+<h5 class="code-line has-line-data" data-line-start="274" data-line-end="275"><a id="appsettingsjson_JWT_Settings_274"></a><code>appsettings.json</code> JWT Settings</h5>
+<pre><code class="has-line-data language-json" data-line-start="276" data-line-end="284"><span class="hljs-punctuation">{</span>
+  <span class="hljs-attr">&quot;Jwt&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span>
+    <span class="hljs-attr">&quot;Key&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;SuperSecretKeyForTaskMasterApp2026!MustBeAtLeast32BytesLong&quot;</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">&quot;Issuer&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;https://api.taskmaster.com&quot;</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">&quot;Audience&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;https://taskmaster.com&quot;</span>
+  <span class="hljs-punctuation">}</span>
+<span class="hljs-punctuation">}</span>
+</code></pre>
+<hr>
+<h3 class="code-line has-line-data" data-line-start="287" data-line-end="288"><a id="LinebyLine_Beginner_Explanation_287"></a>Line-by-Line Beginner Explanation</h3>
+<ul>
+<li class="has-line-data" data-line-start="288" data-line-end="289"><strong><code>app.UseAuthentication()</code> before <code>app.UseAuthorization()</code></strong>: Middleware runs sequentially. If you put authorization before authentication, the system checks user permissions <em>before</em> knowing who the user is!</li>
+<li class="has-line-data" data-line-start="289" data-line-end="290"><strong><code>ClockSkew = TimeSpan.Zero</code></strong>: By default, <a href="http://ASP.NET">ASP.NET</a> Core allows a 5-minute clock drift margin. Setting this to zero ensures that expired tokens are rejected the second they expire.</li>
+<li class="has-line-data" data-line-start="290" data-line-end="292"><strong><code>[Authorize]</code></strong>: An action filter. If the incoming request lacks a valid <code>Bearer &lt;token&gt;</code> in the HTTP headers, <a href="http://ASP.NET">ASP.NET</a> Core halts processing immediately and returns HTTP <code>401 Unauthorized</code>.</li>
+</ul>
+<hr>
+<h3 class="code-line has-line-data" data-line-start="294" data-line-end="295"><a id="Common_Beginner_Mistakes_Pro_Tips_294"></a>Common Beginner Mistakes &amp; Pro Tips</h3>
+<blockquote>
+<p class="has-line-data" data-line-start="296" data-line-end="299">[!WARNING]<br>
+<strong>Short JWT Secret Key Error (<code>ArgumentOutOfRangeException</code>)</strong>:<br>
+Symmetric security keys using HMAC-SHA256 require at least 256 bits (32 characters). If your key is too short, the server will throw an exception on startup.</p>
+</blockquote>
+<blockquote>
+<p class="has-line-data" data-line-start="300" data-line-end="303">[!IMPORTANT]<br>
+<strong>Never store sensitive data in JWT claims!</strong><br>
+JWT payloads are only Base64URL encoded, <strong>NOT encrypted</strong>. Anyone with access to the token can read the claims using <a href="https://jwt.io">jwt.io</a>. Never put passwords, social security numbers, or credit cards in claims.</p>
+</blockquote>
+<blockquote>
+<p class="has-line-data" data-line-start="304" data-line-end="308">[!TIP]<br>
+<strong>Testing with Postman / cURL</strong>:<br>
+To test protected endpoints, add the request header:<br>
+<code>Authorization: Bearer &lt;paste_token_here&gt;</code></p>
+</blockquote>
+
+</body>
+</html>

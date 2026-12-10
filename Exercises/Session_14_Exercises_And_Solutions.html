@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Untitled Document.md</title>
+  <style>
+  @import url("https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.9.0-alpha2/katex.min.css");
+
+  body {
+    font-family: Georgia, Cambria, serif;
+    font-size: 14px;
+    line-height: 1.7;
+    color: #373D49;
+    max-width: 800px;
+    margin: 0 auto;
+    padding: 2rem;
+  }
+  h1, h2, h3, h4, h5, h6 {
+    font-family: "Source Sans Pro", "Helvetica Neue", Helvetica, Arial, sans-serif;
+    font-weight: 600;
+    margin-top: 1.5em;
+    margin-bottom: 0.5em;
+  }
+  h1 { font-size: 2em; }
+  h2 { font-size: 1.5em; }
+  h3 { font-size: 1.25em; }
+  a { color: #35D7BB; text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  code {
+    font-family: "Ubuntu Mono", Monaco, monospace;
+    background: #F5F7FA;
+    padding: 0.2em 0.4em;
+    border-radius: 3px;
+  }
+  pre {
+    background: #F5F7FA;
+    padding: 1em;
+    border-radius: 3px;
+    overflow-x: auto;
+  }
+  .hljs {
+    display: block;
+    overflow-x: auto;
+    padding: 0;
+    color: #333;
+  }
+  pre code { background: none; padding: 0; }
+  blockquote {
+    border-left: 3px solid #A0AABF;
+    padding-left: 1em;
+    margin-left: 0;
+    font-style: italic;
+    color: #666;
+  }
+  table {
+    border-collapse: collapse;
+    width: 100%;
+  }
+  th, td {
+    border: 1px solid #E8E8E8;
+    padding: 0.5em;
+    text-align: left;
+  }
+  th {
+    background: #F5F7FA;
+    font-weight: 600;
+  }
+  #preview .table {
+    width: auto;
+  }
+  img {
+    max-width: 100%;
+    height: auto;
+  }
+  .katex-display {
+    overflow-x: auto;
+    overflow-y: hidden;
+  }
+</style>
+</head>
+<body id="preview">
+<h1 class="code-line has-line-data" data-line-start="0" data-line-end="1"><a id="Session_14_Practical_Exercises_Solutions_0"></a>Session 14: Practical Exercises &amp; Solutions</h1>
+<h2 class="code-line has-line-data" data-line-start="1" data-line-end="2"><a id="Authorization_Custom_Policies_CORS_Security_Fresher_Beginner_Guide_1"></a>Authorization, Custom Policies, CORS &amp; Security (Fresher / Beginner Guide)</h2>
+<hr>
+<h3 class="code-line has-line-data" data-line-start="5" data-line-end="6"><a id="Overview_Learning_Goals_5"></a>Overview &amp; Learning Goals</h3>
+<p class="has-line-data" data-line-start="6" data-line-end="7">In this session, you learned how to control access to resources after a user is authenticated. You will implement <strong>Role-Based Access Control (RBAC)</strong>, custom <strong>Policy-Based Authorization</strong>, <strong>Resource-Based Authorization</strong> (preventing Insecure Direct Object Reference / IDOR vulnerabilities), and configure <strong>Cross-Origin Resource Sharing (CORS)</strong> so frontend apps (e.g. Angular on <code>http://localhost:4200</code>) can interact with your API safely.</p>
+<p class="has-line-data" data-line-start="8" data-line-end="9">By completing these exercises, you will:</p>
+<ol>
+<li class="has-line-data" data-line-start="9" data-line-end="10">Enforce Role-Based authorization using <code>[Authorize(Roles = &quot;Admin&quot;)]</code>.</li>
+<li class="has-line-data" data-line-start="10" data-line-end="11">Implement custom Policy-Based authorization with requirement rules.</li>
+<li class="has-line-data" data-line-start="11" data-line-end="12">Build a Resource-Based authorization handler ensuring users can only edit or delete their own tasks.</li>
+<li class="has-line-data" data-line-start="12" data-line-end="14">Configure secure CORS policies in <code>Program.cs</code>.</li>
+</ol>
+<hr>
+<h3 class="code-line has-line-data" data-line-start="16" data-line-end="17"><a id="Exercise_1_RoleBased_PolicyBased_Authorization_16"></a>Exercise 1: Role-Based &amp; Policy-Based Authorization</h3>
+<h4 class="code-line has-line-data" data-line-start="18" data-line-end="19"><a id="RealWorld_Scenario_18"></a>Real-World Scenario</h4>
+<p class="has-line-data" data-line-start="19" data-line-end="20">In TaskMaster:</p>
+<ul>
+<li class="has-line-data" data-line-start="20" data-line-end="21">Any logged-in user can view their tasks.</li>
+<li class="has-line-data" data-line-start="21" data-line-end="22">Only users with the <strong>Manager</strong> or <strong>Admin</strong> role can create tasks.</li>
+<li class="has-line-data" data-line-start="22" data-line-end="24">Only an <strong>Admin</strong> can delete a task.</li>
+</ul>
+<h4 class="code-line has-line-data" data-line-start="24" data-line-end="25"><a id="Complete_Working_Solution_ControllersTasksSecuredControllercs_24"></a>Complete Working Solution (<code>Controllers/TasksSecuredController.cs</code>)</h4>
+<pre><code class="has-line-data language-csharp" data-line-start="27" data-line-end="61"><span class="hljs-keyword">using</span> Microsoft.AspNetCore.Authorization;
+<span class="hljs-keyword">using</span> Microsoft.AspNetCore.Mvc;
+
+<span class="hljs-keyword">namespace</span> <span class="hljs-title">TaskMaster.Controllers</span>;
+
+[<span class="hljs-meta">ApiController</span>]
+[<span class="hljs-meta">Route(<span class="hljs-string">&quot;api/[controller]&quot;</span>)</span>]
+<span class="hljs-keyword">public</span> <span class="hljs-keyword">class</span> <span class="hljs-title">TasksSecuredController</span> : <span class="hljs-title">ControllerBase</span>
+{
+    <span class="hljs-comment">// Any authenticated user can access</span>
+    [<span class="hljs-meta">Authorize</span>]
+    [<span class="hljs-meta">HttpGet</span>]
+    <span class="hljs-function"><span class="hljs-keyword">public</span> IActionResult <span class="hljs-title">GetMyTasks</span>()</span>
+    {
+        <span class="hljs-keyword">return</span> Ok(<span class="hljs-keyword">new</span> { message = <span class="hljs-string">&quot;All authenticated users can see this.&quot;</span> });
+    }
+
+    <span class="hljs-comment">// Only Users with &quot;Admin&quot; or &quot;Manager&quot; role</span>
+    [<span class="hljs-meta">Authorize(Roles = <span class="hljs-string">&quot;Admin,Manager&quot;</span>)</span>]
+    [<span class="hljs-meta">HttpPost</span>]
+    <span class="hljs-function"><span class="hljs-keyword">public</span> IActionResult <span class="hljs-title">CreateTask</span>()</span>
+    {
+        <span class="hljs-keyword">return</span> Ok(<span class="hljs-keyword">new</span> { message = <span class="hljs-string">&quot;Only Admin or Manager can create tasks.&quot;</span> });
+    }
+
+    <span class="hljs-comment">// Role-based or Custom Policy: Only Admin can delete</span>
+    [<span class="hljs-meta">Authorize(Policy = <span class="hljs-string">&quot;RequireAdminOnly&quot;</span>)</span>]
+    [<span class="hljs-meta">HttpDelete(<span class="hljs-string">&quot;{id:int}&quot;</span>)</span>]
+    <span class="hljs-function"><span class="hljs-keyword">public</span> IActionResult <span class="hljs-title">DeleteTask</span>(<span class="hljs-params"><span class="hljs-built_in">int</span> id</span>)</span>
+    {
+        <span class="hljs-keyword">return</span> NoContent(); <span class="hljs-comment">// HTTP 204</span>
+    }
+}
+</code></pre>
+<h4 class="code-line has-line-data" data-line-start="62" data-line-end="63"><a id="Registering_Policies_in_Programcs_62"></a>Registering Policies in <code>Program.cs</code></h4>
+<pre><code class="has-line-data language-csharp" data-line-start="64" data-line-end="77">builder.Services.AddAuthorization(options =&gt;
+{
+    <span class="hljs-comment">// Policy requiring the caller to have the &quot;Admin&quot; role</span>
+    options.AddPolicy(<span class="hljs-string">&quot;RequireAdminOnly&quot;</span>, policy =&gt;
+        policy.RequireRole(<span class="hljs-string">&quot;Admin&quot;</span>));
+
+    <span class="hljs-comment">// Policy requiring a specific email domain</span>
+    options.AddPolicy(<span class="hljs-string">&quot;InternalStaffOnly&quot;</span>, policy =&gt;
+        policy.RequireClaim(System.Security.Claims.ClaimTypes.Email)
+              .RequireAssertion(ctx =&gt; 
+                  ctx.User.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value.EndsWith(<span class="hljs-string">&quot;@taskmaster.com&quot;</span>) == <span class="hljs-literal">true</span>));
+});
+</code></pre>
+<hr>
+<h3 class="code-line has-line-data" data-line-start="80" data-line-end="81"><a id="Exercise_2_ResourceBased_Authorization_Preventing_IDOR_Attacks_80"></a>Exercise 2: Resource-Based Authorization (Preventing IDOR Attacks)</h3>
+<h4 class="code-line has-line-data" data-line-start="82" data-line-end="83"><a id="The_Vulnerability_Insecure_Direct_Object_References_IDOR_82"></a>The Vulnerability: Insecure Direct Object References (IDOR)</h4>
+<p class="has-line-data" data-line-start="83" data-line-end="85">Suppose User A’s task has ID <code>105</code>. If User B knows ID <code>105</code> and calls <code>DELETE /api/tasks/105</code>, a basic <code>[Authorize]</code> check will pass because User B is authenticated!<br>
+Without resource-based authorization, <strong>User B can delete User A’s task</strong>.</p>
+<h4 class="code-line has-line-data" data-line-start="86" data-line-end="87"><a id="Complete_Working_Solution_AuthorizationTaskOwnerRequirementcs_86"></a>Complete Working Solution (<code>Authorization/TaskOwnerRequirement.cs</code>)</h4>
+<h5 class="code-line has-line-data" data-line-start="88" data-line-end="89"><a id="Step_1_Create_Requirement_Handler_88"></a>Step 1: Create Requirement &amp; Handler</h5>
+<pre><code class="has-line-data language-csharp" data-line-start="90" data-line-end="125"><span class="hljs-keyword">using</span> System.Security.Claims;
+<span class="hljs-keyword">using</span> Microsoft.AspNetCore.Authorization;
+<span class="hljs-keyword">using</span> TaskMaster.Entities;
+
+<span class="hljs-keyword">namespace</span> <span class="hljs-title">TaskMaster.Authorization</span>;
+
+<span class="hljs-comment">// 1. Requirement marker class</span>
+<span class="hljs-keyword">public</span> <span class="hljs-keyword">class</span> <span class="hljs-title">TaskOwnerRequirement</span> : <span class="hljs-title">IAuthorizationRequirement</span>
+{
+}
+
+<span class="hljs-comment">// 2. Authorization Handler checking task ownership against JWT claims</span>
+<span class="hljs-keyword">public</span> <span class="hljs-keyword">class</span> <span class="hljs-title">TaskOwnerAuthorizationHandler</span> : <span class="hljs-title">AuthorizationHandler</span>&lt;<span class="hljs-title">TaskOwnerRequirement</span>, <span class="hljs-title">TaskItem</span>&gt;
+{
+    <span class="hljs-function"><span class="hljs-keyword">protected</span> <span class="hljs-keyword">override</span> Task <span class="hljs-title">HandleRequirementAsync</span>(<span class="hljs-params">
+        AuthorizationHandlerContext context,
+        TaskOwnerRequirement requirement,
+        TaskItem resource</span>)</span>
+    {
+        <span class="hljs-comment">// Extract authenticated user&#x27;s ID from JWT Sub claim</span>
+        <span class="hljs-keyword">var</span> userIdClaim = context.User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+
+        <span class="hljs-keyword">if</span> (<span class="hljs-built_in">int</span>.TryParse(userIdClaim, <span class="hljs-keyword">out</span> <span class="hljs-built_in">int</span> currentUserId))
+        {
+            <span class="hljs-comment">// Allow if current user owns the task OR is a System Admin</span>
+            <span class="hljs-keyword">if</span> (resource.UserId == currentUserId || context.User.IsInRole(<span class="hljs-string">&quot;Admin&quot;</span>))
+            {
+                context.Succeed(requirement);
+            }
+        }
+
+        <span class="hljs-keyword">return</span> Task.CompletedTask;
+    }
+}
+</code></pre>
+<h5 class="code-line has-line-data" data-line-start="126" data-line-end="127"><a id="Step_2_Register_Handler_in_Programcs_126"></a>Step 2: Register Handler in <code>Program.cs</code></h5>
+<pre><code class="has-line-data language-csharp" data-line-start="128" data-line-end="130">builder.Services.AddSingleton&lt;IAuthorizationHandler, TaskOwnerAuthorizationHandler&gt;();
+</code></pre>
+<h5 class="code-line has-line-data" data-line-start="131" data-line-end="132"><a id="Step_3_Enforce_in_Controller_with_IAuthorizationService_131"></a>Step 3: Enforce in Controller with <code>IAuthorizationService</code></h5>
+<pre><code class="has-line-data language-csharp" data-line-start="133" data-line-end="175"><span class="hljs-keyword">using</span> Microsoft.AspNetCore.Authorization;
+<span class="hljs-keyword">using</span> Microsoft.AspNetCore.Mvc;
+<span class="hljs-keyword">using</span> TaskMaster.Authorization;
+<span class="hljs-keyword">using</span> TaskMaster.Repositories;
+
+<span class="hljs-keyword">namespace</span> <span class="hljs-title">TaskMaster.Controllers</span>;
+
+[<span class="hljs-meta">Authorize</span>]
+[<span class="hljs-meta">ApiController</span>]
+[<span class="hljs-meta">Route(<span class="hljs-string">&quot;api/[controller]&quot;</span>)</span>]
+<span class="hljs-keyword">public</span> <span class="hljs-keyword">class</span> <span class="hljs-title">TaskOwnershipController</span> : <span class="hljs-title">ControllerBase</span>
+{
+    <span class="hljs-keyword">private</span> <span class="hljs-keyword">readonly</span> ITaskRepository _repo;
+    <span class="hljs-keyword">private</span> <span class="hljs-keyword">readonly</span> IAuthorizationService _authService;
+
+    <span class="hljs-function"><span class="hljs-keyword">public</span> <span class="hljs-title">TaskOwnershipController</span>(<span class="hljs-params">ITaskRepository repo, IAuthorizationService authService</span>)</span>
+    {
+        _repo = repo;
+        _authService = authService;
+    }
+
+    [<span class="hljs-meta">HttpDelete(<span class="hljs-string">&quot;{id:int}&quot;</span>)</span>]
+    <span class="hljs-function"><span class="hljs-keyword">public</span> <span class="hljs-keyword">async</span> Task&lt;IActionResult&gt; <span class="hljs-title">Delete</span>(<span class="hljs-params"><span class="hljs-built_in">int</span> id, CancellationToken ct</span>)</span>
+    {
+        <span class="hljs-keyword">var</span> task = <span class="hljs-keyword">await</span> _repo.GetByIdAsync(id, ct);
+        <span class="hljs-keyword">if</span> (task <span class="hljs-keyword">is</span> <span class="hljs-literal">null</span>)
+            <span class="hljs-keyword">return</span> NotFound(); <span class="hljs-comment">// 404 if not found</span>
+
+        <span class="hljs-comment">// Evaluate whether the current user is authorized to delete THIS specific task</span>
+        <span class="hljs-keyword">var</span> authResult = <span class="hljs-keyword">await</span> _authService.AuthorizeAsync(User, task, <span class="hljs-keyword">new</span> TaskOwnerRequirement());
+
+        <span class="hljs-keyword">if</span> (!authResult.Succeeded)
+        {
+            <span class="hljs-comment">// Returns HTTP 403 Forbidden (authenticated, but not authorized for this task)</span>
+            <span class="hljs-keyword">return</span> Forbid();
+        }
+
+        <span class="hljs-keyword">await</span> _repo.DeleteAsync(id, ct);
+        <span class="hljs-keyword">return</span> NoContent(); <span class="hljs-comment">// HTTP 204</span>
+    }
+}
+</code></pre>
+<hr>
+<h3 class="code-line has-line-data" data-line-start="178" data-line-end="179"><a id="Exercise_3_CrossOrigin_Resource_Sharing_CORS_Configuration_178"></a>Exercise 3: Cross-Origin Resource Sharing (CORS) Configuration</h3>
+<h4 class="code-line has-line-data" data-line-start="180" data-line-end="181"><a id="RealWorld_Scenario_180"></a>Real-World Scenario</h4>
+<p class="has-line-data" data-line-start="181" data-line-end="183">When a Single Page Application (e.g., Angular on <code>http://localhost:4200</code>) calls an API on <code>https://localhost:7001</code>, the web browser blocks the request due to the <strong>Same-Origin Policy</strong>.<br>
+To enable frontend communication, the backend API must explicitly send CORS response headers (<code>Access-Control-Allow-Origin</code>).</p>
+<h4 class="code-line has-line-data" data-line-start="184" data-line-end="185"><a id="Complete_Working_Solution_Programcs_184"></a>Complete Working Solution (<code>Program.cs</code>)</h4>
+<pre><code class="has-line-data language-csharp" data-line-start="187" data-line-end="216"><span class="hljs-keyword">var</span> builder = WebApplication.CreateBuilder(<span class="hljs-keyword">args</span>);
+
+<span class="hljs-keyword">const</span> <span class="hljs-built_in">string</span> AngularAppCorsPolicy = <span class="hljs-string">&quot;AngularClientPolicy&quot;</span>;
+
+<span class="hljs-comment">// 1. Define CORS Policy</span>
+builder.Services.AddCors(options =&gt;
+{
+    options.AddPolicy(AngularAppCorsPolicy, policy =&gt;
+    {
+        policy.WithOrigins(<span class="hljs-string">&quot;http://localhost:4200&quot;</span>, <span class="hljs-string">&quot;http://localhost:3000&quot;</span>) <span class="hljs-comment">// Frontend client URLs</span>
+              .AllowAnyHeader()
+              .AllowAnyMethod()
+              .AllowCredentials(); <span class="hljs-comment">// Required if transmitting cookies or credentials</span>
+    });
+});
+
+<span class="hljs-keyword">var</span> app = builder.Build();
+
+<span class="hljs-comment">// 2. CRITICAL MIDDLEWARE ORDERING:</span>
+<span class="hljs-comment">// UseCors must be placed before UseAuthentication &amp; UseAuthorization!</span>
+app.UseHttpsRedirection();
+app.UseCors(AngularAppCorsPolicy);
+
+app.UseAuthentication();
+app.UseAuthorization();
+
+app.MapControllers();
+app.Run();
+</code></pre>
+<hr>
+<h3 class="code-line has-line-data" data-line-start="219" data-line-end="220"><a id="LinebyLine_Beginner_Explanation_219"></a>Line-by-Line Beginner Explanation</h3>
+<ul>
+<li class="has-line-data" data-line-start="220" data-line-end="223"><strong><code>401 Unauthorized</code> vs <code>403 Forbidden</code></strong>:
+<ul>
+<li class="has-line-data" data-line-start="221" data-line-end="222"><code>401 Unauthorized</code>: The server does not know who you are (missing, invalid, or expired JWT token).</li>
+<li class="has-line-data" data-line-start="222" data-line-end="223"><code>403 Forbidden</code>: The server knows who you are, but you do not have permission to perform this action (e.g. standard user attempting an admin operation).</li>
+</ul>
+</li>
+<li class="has-line-data" data-line-start="223" data-line-end="224"><strong><code>context.Succeed(requirement)</code></strong>: In EF Core and <a href="http://ASP.NET">ASP.NET</a> Core authorization, you signal success by explicitly calling <code>context.Succeed()</code>. If not called, access is denied by default.</li>
+<li class="has-line-data" data-line-start="224" data-line-end="226"><strong><code>app.UseCors()</code> Pipeline Order</strong>: Browsers send an <code>OPTIONS</code> HTTP preflight request before making <code>POST</code>, <code>PUT</code>, or <code>DELETE</code> calls. <code>UseCors</code> must be placed <strong>before</strong> <code>UseAuthentication</code> so the browser’s preflight check succeeds without requiring an authorization token.</li>
+</ul>
+<hr>
+<h3 class="code-line has-line-data" data-line-start="228" data-line-end="229"><a id="Common_Beginner_Mistakes_Pro_Tips_228"></a>Common Beginner Mistakes &amp; Pro Tips</h3>
+<blockquote>
+<p class="has-line-data" data-line-start="230" data-line-end="232">[!WARNING]<br>
+<strong>Dangerous Security Blunder</strong>: Writing <code>.AllowAnyOrigin().AllowCredentials()</code> will throw an exception in modern <a href="http://ASP.NET">ASP.NET</a> Core! Browsers explicitly forbid wildcard origins <code>*</code> when credentials/cookies are enabled. Always specify concrete origins (<code>WithOrigins(&quot;http://localhost:4200&quot;)</code>).</p>
+</blockquote>
+<blockquote>
+<p class="has-line-data" data-line-start="233" data-line-end="236">[!IMPORTANT]<br>
+<strong>Never rely on client-provided IDs without ownership validation.</strong><br>
+Always verify that the task’s <code>UserId</code> matches the caller’s JWT <code>ClaimTypes.NameIdentifier</code>.</p>
+</blockquote>
+<blockquote>
+<p class="has-line-data" data-line-start="237" data-line-end="239">[!TIP]<br>
+<strong>Production Environments</strong>: Keep allowed origins in <code>appsettings.Production.json</code> rather than hardcoding local dev ports like <code>4200</code> in C# code.</p>
+</blockquote>
+
+</body>
+</html>

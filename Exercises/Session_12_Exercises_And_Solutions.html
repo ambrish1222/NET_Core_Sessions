@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Untitled Document.md</title>
+  <style>
+  @import url("https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.9.0-alpha2/katex.min.css");
+
+  body {
+    font-family: Georgia, Cambria, serif;
+    font-size: 14px;
+    line-height: 1.7;
+    color: #373D49;
+    max-width: 800px;
+    margin: 0 auto;
+    padding: 2rem;
+  }
+  h1, h2, h3, h4, h5, h6 {
+    font-family: "Source Sans Pro", "Helvetica Neue", Helvetica, Arial, sans-serif;
+    font-weight: 600;
+    margin-top: 1.5em;
+    margin-bottom: 0.5em;
+  }
+  h1 { font-size: 2em; }
+  h2 { font-size: 1.5em; }
+  h3 { font-size: 1.25em; }
+  a { color: #35D7BB; text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  code {
+    font-family: "Ubuntu Mono", Monaco, monospace;
+    background: #F5F7FA;
+    padding: 0.2em 0.4em;
+    border-radius: 3px;
+  }
+  pre {
+    background: #F5F7FA;
+    padding: 1em;
+    border-radius: 3px;
+    overflow-x: auto;
+  }
+  .hljs {
+    display: block;
+    overflow-x: auto;
+    padding: 0;
+    color: #333;
+  }
+  pre code { background: none; padding: 0; }
+  blockquote {
+    border-left: 3px solid #A0AABF;
+    padding-left: 1em;
+    margin-left: 0;
+    font-style: italic;
+    color: #666;
+  }
+  table {
+    border-collapse: collapse;
+    width: 100%;
+  }
+  th, td {
+    border: 1px solid #E8E8E8;
+    padding: 0.5em;
+    text-align: left;
+  }
+  th {
+    background: #F5F7FA;
+    font-weight: 600;
+  }
+  #preview .table {
+    width: auto;
+  }
+  img {
+    max-width: 100%;
+    height: auto;
+  }
+  .katex-display {
+    overflow-x: auto;
+    overflow-y: hidden;
+  }
+</style>
+</head>
+<body id="preview">
+<h1 class="code-line has-line-data" data-line-start="0" data-line-end="1"><a id="Session_12_Practical_Exercises_Solutions_0"></a>Session 12: Practical Exercises &amp; Solutions</h1>
+<h2 class="code-line has-line-data" data-line-start="1" data-line-end="2"><a id="Complete_Task_API_with_EF_Core_Fresher_Beginner_Guide_1"></a>Complete Task API with EF Core (Fresher / Beginner Guide)</h2>
+<hr>
+<h3 class="code-line has-line-data" data-line-start="5" data-line-end="6"><a id="Overview_Learning_Goals_5"></a>Overview &amp; Learning Goals</h3>
+<p class="has-line-data" data-line-start="6" data-line-end="7">In this session, you transition the TaskMaster API from mock in-memory storage to <strong>production-ready relational persistence with SQL Server and EF Core</strong>. You will implement the complete enterprise architecture flow: <strong>Controller <eq><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>→</mo></mrow><annotation encoding="application/x-tex">\rightarrow</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.3669em;"></span><span class="mrel">→</span></span></span></span></eq> Service <eq><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>→</mo></mrow><annotation encoding="application/x-tex">\rightarrow</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.3669em;"></span><span class="mrel">→</span></span></span></span></eq> Repository <eq><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>→</mo></mrow><annotation encoding="application/x-tex">\rightarrow</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.3669em;"></span><span class="mrel">→</span></span></span></span></eq> DbContext <eq><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>→</mo></mrow><annotation encoding="application/x-tex">\rightarrow</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.3669em;"></span><span class="mrel">→</span></span></span></span></eq> SQL Server</strong>.</p>
+<p class="has-line-data" data-line-start="8" data-line-end="9">By completing these exercises, you will:</p>
+<ol>
+<li class="has-line-data" data-line-start="9" data-line-end="10">Implement a complete asynchronous <code>EfTaskRepository</code> satisfying <code>ITaskRepository</code>.</li>
+<li class="has-line-data" data-line-start="10" data-line-end="11">Connect business logic in <code>TaskService</code> with DTO translation and validation.</li>
+<li class="has-line-data" data-line-start="11" data-line-end="13">Wire up the <code>TasksController</code> to handle HTTP GET, POST, PUT, and DELETE actions returning standardized HTTP status codes (200, 201, 204, 404).</li>
+</ol>
+<hr>
+<h3 class="code-line has-line-data" data-line-start="15" data-line-end="16"><a id="Architecture_Overview_15"></a>Architecture Overview</h3>
+<pre><code class="has-line-data" data-line-start="17" data-line-end="41">┌─────────────────────┐
+│   HTTP Client       │ (Swagger / Postman / Frontend)
+└──────────┬──────────┘
+           │ HTTP Requests (JSON)
+           ▼
+┌─────────────────────┐
+│   TasksController   │ HTTP Status Codes, Route Binding, Model Validation
+└──────────┬──────────┘
+           │ Calls DTO-based methods
+           ▼
+┌─────────────────────┐
+│     TaskService     │ Business Rules, Filtering, DTO &lt;-&gt; Entity Mapping
+└──────────┬──────────┘
+           │ Calls Entity-based repository methods
+           ▼
+┌─────────────────────┐
+│   EfTaskRepository  │ LINQ, DbContext, AsNoTracking, Change Tracking
+└──────────┬──────────┘
+           │ EF Core SQL Generation
+           ▼
+┌─────────────────────┐
+│  SQL Server Database│ Physical Tables (Tasks, Users, Categories)
+└─────────────────────┘
+</code></pre>
+<hr>
+<h3 class="code-line has-line-data" data-line-start="44" data-line-end="45"><a id="Exercise_1_Production_EfTaskRepository_44"></a>Exercise 1: Production <code>EfTaskRepository</code></h3>
+<h4 class="code-line has-line-data" data-line-start="46" data-line-end="47"><a id="RealWorld_Scenario_46"></a>Real-World Scenario</h4>
+<p class="has-line-data" data-line-start="47" data-line-end="48">The repository encapsulates all direct database queries using EF Core, shielding higher layers (Services/Controllers) from database-specific implementation details.</p>
+<h4 class="code-line has-line-data" data-line-start="49" data-line-end="50"><a id="Complete_Working_Solution_RepositoriesEfTaskRepositorycs_49"></a>Complete Working Solution (<code>Repositories/EfTaskRepository.cs</code>)</h4>
+<pre><code class="has-line-data language-csharp" data-line-start="52" data-line-end="129"><span class="hljs-keyword">using</span> Microsoft.EntityFrameworkCore;
+<span class="hljs-keyword">using</span> TaskMaster.Data;
+<span class="hljs-keyword">using</span> TaskMaster.Entities;
+
+<span class="hljs-keyword">namespace</span> <span class="hljs-title">TaskMaster.Repositories</span>;
+
+<span class="hljs-keyword">public</span> <span class="hljs-keyword">interface</span> <span class="hljs-title">ITaskRepository</span>
+{
+    Task&lt;IReadOnlyList&lt;TaskItem&gt;&gt; GetAllAsync(<span class="hljs-built_in">string</span>? status, <span class="hljs-built_in">string</span>? search, CancellationToken ct);
+    Task&lt;TaskItem?&gt; GetByIdAsync(<span class="hljs-built_in">int</span> id, CancellationToken ct);
+    <span class="hljs-function">Task&lt;TaskItem&gt; <span class="hljs-title">CreateAsync</span>(<span class="hljs-params">TaskItem task, CancellationToken ct</span>)</span>;
+    <span class="hljs-function">Task&lt;<span class="hljs-built_in">bool</span>&gt; <span class="hljs-title">UpdateAsync</span>(<span class="hljs-params">TaskItem task, CancellationToken ct</span>)</span>;
+    <span class="hljs-function">Task&lt;<span class="hljs-built_in">bool</span>&gt; <span class="hljs-title">DeleteAsync</span>(<span class="hljs-params"><span class="hljs-built_in">int</span> id, CancellationToken ct</span>)</span>;
+}
+
+<span class="hljs-keyword">public</span> <span class="hljs-keyword">class</span> <span class="hljs-title">EfTaskRepository</span> : <span class="hljs-title">ITaskRepository</span>
+{
+    <span class="hljs-keyword">private</span> <span class="hljs-keyword">readonly</span> TaskDbContext _context;
+
+    <span class="hljs-function"><span class="hljs-keyword">public</span> <span class="hljs-title">EfTaskRepository</span>(<span class="hljs-params">TaskDbContext context</span>)</span>
+    {
+        _context = context;
+    }
+
+    <span class="hljs-keyword">public</span> <span class="hljs-keyword">async</span> Task&lt;IReadOnlyList&lt;TaskItem&gt;&gt; GetAllAsync(<span class="hljs-built_in">string</span>? status, <span class="hljs-built_in">string</span>? search, CancellationToken ct)
+    {
+        <span class="hljs-keyword">var</span> query = _context.Tasks
+            .AsNoTracking()
+            .Include(t =&gt; t.Category)
+            .AsQueryable();
+
+        <span class="hljs-keyword">if</span> (!<span class="hljs-built_in">string</span>.IsNullOrWhiteSpace(status))
+        {
+            query = query.Where(t =&gt; t.Status == status);
+        }
+
+        <span class="hljs-keyword">if</span> (!<span class="hljs-built_in">string</span>.IsNullOrWhiteSpace(search))
+        {
+            query = query.Where(t =&gt; t.Title.Contains(search) || (t.Description != <span class="hljs-literal">null</span> &amp;&amp; t.Description.Contains(search)));
+        }
+
+        <span class="hljs-keyword">return</span> <span class="hljs-keyword">await</span> query.OrderByDescending(t =&gt; t.CreatedAtUtc).ToListAsync(ct);
+    }
+
+    <span class="hljs-keyword">public</span> <span class="hljs-keyword">async</span> Task&lt;TaskItem?&gt; GetByIdAsync(<span class="hljs-built_in">int</span> id, CancellationToken ct)
+    {
+        <span class="hljs-comment">// FindAsync checks local change tracker first, then issues SELECT</span>
+        <span class="hljs-keyword">return</span> <span class="hljs-keyword">await</span> _context.Tasks
+            .Include(t =&gt; t.Category)
+            .FirstOrDefaultAsync(t =&gt; t.Id == id, ct);
+    }
+
+    <span class="hljs-function"><span class="hljs-keyword">public</span> <span class="hljs-keyword">async</span> Task&lt;TaskItem&gt; <span class="hljs-title">CreateAsync</span>(<span class="hljs-params">TaskItem task, CancellationToken ct</span>)</span>
+    {
+        <span class="hljs-keyword">await</span> _context.Tasks.AddAsync(task, ct);
+        <span class="hljs-keyword">await</span> _context.SaveChangesAsync(ct); <span class="hljs-comment">// Commits atomic transaction to SQL Server</span>
+        <span class="hljs-keyword">return</span> task;
+    }
+
+    <span class="hljs-function"><span class="hljs-keyword">public</span> <span class="hljs-keyword">async</span> Task&lt;<span class="hljs-built_in">bool</span>&gt; <span class="hljs-title">UpdateAsync</span>(<span class="hljs-params">TaskItem task, CancellationToken ct</span>)</span>
+    {
+        _context.Entry(task).State = EntityState.Modified;
+        <span class="hljs-keyword">var</span> rowsAffected = <span class="hljs-keyword">await</span> _context.SaveChangesAsync(ct);
+        <span class="hljs-keyword">return</span> rowsAffected &gt; <span class="hljs-number">0</span>;
+    }
+
+    <span class="hljs-function"><span class="hljs-keyword">public</span> <span class="hljs-keyword">async</span> Task&lt;<span class="hljs-built_in">bool</span>&gt; <span class="hljs-title">DeleteAsync</span>(<span class="hljs-params"><span class="hljs-built_in">int</span> id, CancellationToken ct</span>)</span>
+    {
+        <span class="hljs-keyword">var</span> task = <span class="hljs-keyword">await</span> _context.Tasks.FindAsync(<span class="hljs-keyword">new</span> <span class="hljs-built_in">object</span>[] { id }, ct);
+        <span class="hljs-keyword">if</span> (task <span class="hljs-keyword">is</span> <span class="hljs-literal">null</span>) <span class="hljs-keyword">return</span> <span class="hljs-literal">false</span>;
+
+        _context.Tasks.Remove(task);
+        <span class="hljs-keyword">var</span> rowsAffected = <span class="hljs-keyword">await</span> _context.SaveChangesAsync(ct);
+        <span class="hljs-keyword">return</span> rowsAffected &gt; <span class="hljs-number">0</span>;
+    }
+}
+</code></pre>
+<hr>
+<h3 class="code-line has-line-data" data-line-start="132" data-line-end="133"><a id="Exercise_2_Implementing_the_TaskService_Business_Layer_132"></a>Exercise 2: Implementing the <code>TaskService</code> Business Layer</h3>
+<h4 class="code-line has-line-data" data-line-start="134" data-line-end="135"><a id="RealWorld_Scenario_134"></a>Real-World Scenario</h4>
+<p class="has-line-data" data-line-start="135" data-line-end="136"><code>TaskService</code> validates business logic, enforces defaults, and translates raw database entities (<code>TaskItem</code>) into safe presentation DTOs (<code>TaskResponseDto</code>).</p>
+<h4 class="code-line has-line-data" data-line-start="137" data-line-end="138"><a id="Complete_Working_Solution_ServicesTaskServicecs_137"></a>Complete Working Solution (<code>Services/TaskService.cs</code>)</h4>
+<pre><code class="has-line-data language-csharp" data-line-start="140" data-line-end="225"><span class="hljs-keyword">using</span> TaskMaster.DTOs;
+<span class="hljs-keyword">using</span> TaskMaster.Entities;
+<span class="hljs-keyword">using</span> TaskMaster.Repositories;
+
+<span class="hljs-keyword">namespace</span> <span class="hljs-title">TaskMaster.Services</span>;
+
+<span class="hljs-keyword">public</span> <span class="hljs-keyword">interface</span> <span class="hljs-title">ITaskService</span>
+{
+    Task&lt;IReadOnlyList&lt;TaskResponseDto&gt;&gt; GetTasksAsync(<span class="hljs-built_in">string</span>? status, <span class="hljs-built_in">string</span>? search, CancellationToken ct);
+    Task&lt;TaskResponseDto?&gt; GetTaskByIdAsync(<span class="hljs-built_in">int</span> id, CancellationToken ct);
+    <span class="hljs-function">Task&lt;TaskResponseDto&gt; <span class="hljs-title">CreateTaskAsync</span>(<span class="hljs-params">TaskCreateDto dto, CancellationToken ct</span>)</span>;
+    <span class="hljs-function">Task&lt;<span class="hljs-built_in">bool</span>&gt; <span class="hljs-title">UpdateTaskAsync</span>(<span class="hljs-params"><span class="hljs-built_in">int</span> id, TaskUpdateDto dto, CancellationToken ct</span>)</span>;
+    <span class="hljs-function">Task&lt;<span class="hljs-built_in">bool</span>&gt; <span class="hljs-title">DeleteTaskAsync</span>(<span class="hljs-params"><span class="hljs-built_in">int</span> id, CancellationToken ct</span>)</span>;
+}
+
+<span class="hljs-keyword">public</span> <span class="hljs-keyword">class</span> <span class="hljs-title">TaskService</span> : <span class="hljs-title">ITaskService</span>
+{
+    <span class="hljs-keyword">private</span> <span class="hljs-keyword">readonly</span> ITaskRepository _repository;
+
+    <span class="hljs-function"><span class="hljs-keyword">public</span> <span class="hljs-title">TaskService</span>(<span class="hljs-params">ITaskRepository repository</span>)</span>
+    {
+        _repository = repository;
+    }
+
+    <span class="hljs-keyword">public</span> <span class="hljs-keyword">async</span> Task&lt;IReadOnlyList&lt;TaskResponseDto&gt;&gt; GetTasksAsync(<span class="hljs-built_in">string</span>? status, <span class="hljs-built_in">string</span>? search, CancellationToken ct)
+    {
+        <span class="hljs-keyword">var</span> entities = <span class="hljs-keyword">await</span> _repository.GetAllAsync(status, search, ct);
+        <span class="hljs-keyword">return</span> entities.Select(MapToDto).ToList();
+    }
+
+    <span class="hljs-keyword">public</span> <span class="hljs-keyword">async</span> Task&lt;TaskResponseDto?&gt; GetTaskByIdAsync(<span class="hljs-built_in">int</span> id, CancellationToken ct)
+    {
+        <span class="hljs-keyword">var</span> entity = <span class="hljs-keyword">await</span> _repository.GetByIdAsync(id, ct);
+        <span class="hljs-keyword">return</span> entity <span class="hljs-keyword">is</span> <span class="hljs-literal">null</span> ? <span class="hljs-literal">null</span> : MapToDto(entity);
+    }
+
+    <span class="hljs-function"><span class="hljs-keyword">public</span> <span class="hljs-keyword">async</span> Task&lt;TaskResponseDto&gt; <span class="hljs-title">CreateTaskAsync</span>(<span class="hljs-params">TaskCreateDto dto, CancellationToken ct</span>)</span>
+    {
+        <span class="hljs-keyword">var</span> entity = <span class="hljs-keyword">new</span> TaskItem
+        {
+            Title = dto.Title,
+            Description = dto.Description,
+            Status = <span class="hljs-string">&quot;Pending&quot;</span>,
+            Priority = dto.Priority,
+            DueDate = dto.DueDate,
+            UserId = dto.UserId,
+            CategoryId = dto.CategoryId,
+            CreatedAtUtc = DateTime.UtcNow
+        };
+
+        <span class="hljs-keyword">var</span> created = <span class="hljs-keyword">await</span> _repository.CreateAsync(entity, ct);
+        <span class="hljs-keyword">return</span> MapToDto(created);
+    }
+
+    <span class="hljs-function"><span class="hljs-keyword">public</span> <span class="hljs-keyword">async</span> Task&lt;<span class="hljs-built_in">bool</span>&gt; <span class="hljs-title">UpdateTaskAsync</span>(<span class="hljs-params"><span class="hljs-built_in">int</span> id, TaskUpdateDto dto, CancellationToken ct</span>)</span>
+    {
+        <span class="hljs-keyword">var</span> existing = <span class="hljs-keyword">await</span> _repository.GetByIdAsync(id, ct);
+        <span class="hljs-keyword">if</span> (existing <span class="hljs-keyword">is</span> <span class="hljs-literal">null</span>) <span class="hljs-keyword">return</span> <span class="hljs-literal">false</span>;
+
+        <span class="hljs-comment">// Apply updates</span>
+        existing.Title = dto.Title;
+        existing.Description = dto.Description;
+        existing.Status = dto.Status;
+        existing.Priority = dto.Priority;
+        existing.DueDate = dto.DueDate;
+
+        <span class="hljs-keyword">return</span> <span class="hljs-keyword">await</span> _repository.UpdateAsync(existing, ct);
+    }
+
+    <span class="hljs-function"><span class="hljs-keyword">public</span> <span class="hljs-keyword">async</span> Task&lt;<span class="hljs-built_in">bool</span>&gt; <span class="hljs-title">DeleteTaskAsync</span>(<span class="hljs-params"><span class="hljs-built_in">int</span> id, CancellationToken ct</span>)</span>
+    {
+        <span class="hljs-keyword">return</span> <span class="hljs-keyword">await</span> _repository.DeleteAsync(id, ct);
+    }
+
+    <span class="hljs-function"><span class="hljs-keyword">private</span> <span class="hljs-keyword">static</span> TaskResponseDto <span class="hljs-title">MapToDto</span>(<span class="hljs-params">TaskItem task</span>)</span> =&gt; <span class="hljs-keyword">new</span>(
+        task.Id,
+        task.Title,
+        task.Description,
+        task.Status,
+        task.Priority,
+        task.DueDate,
+        task.Category != <span class="hljs-literal">null</span> ? task.Category.Name : <span class="hljs-string">&quot;Uncategorized&quot;</span>
+    );
+}
+</code></pre>
+<hr>
+<h3 class="code-line has-line-data" data-line-start="228" data-line-end="229"><a id="Exercise_3_Complete_TasksController_228"></a>Exercise 3: Complete <code>TasksController</code></h3>
+<h4 class="code-line has-line-data" data-line-start="230" data-line-end="231"><a id="Complete_Working_Solution_ControllersTasksControllercs_230"></a>Complete Working Solution (<code>Controllers/TasksController.cs</code>)</h4>
+<pre><code class="has-line-data language-csharp" data-line-start="233" data-line-end="312"><span class="hljs-keyword">using</span> Microsoft.AspNetCore.Mvc;
+<span class="hljs-keyword">using</span> TaskMaster.DTOs;
+<span class="hljs-keyword">using</span> TaskMaster.Services;
+
+<span class="hljs-keyword">namespace</span> <span class="hljs-title">TaskMaster.Controllers</span>;
+
+[<span class="hljs-meta">ApiController</span>]
+[<span class="hljs-meta">Route(<span class="hljs-string">&quot;api/[controller]&quot;</span>)</span>]
+<span class="hljs-keyword">public</span> <span class="hljs-keyword">class</span> <span class="hljs-title">TasksController</span> : <span class="hljs-title">ControllerBase</span>
+{
+    <span class="hljs-keyword">private</span> <span class="hljs-keyword">readonly</span> ITaskService _taskService;
+
+    <span class="hljs-function"><span class="hljs-keyword">public</span> <span class="hljs-title">TasksController</span>(<span class="hljs-params">ITaskService taskService</span>)</span>
+    {
+        _taskService = taskService;
+    }
+
+    <span class="hljs-comment">// GET /api/tasks?status=Pending&amp;search=API</span>
+    [<span class="hljs-meta">HttpGet</span>]
+    [<span class="hljs-meta">ProducesResponseType(StatusCodes.Status200OK)</span>]
+    <span class="hljs-keyword">public</span> <span class="hljs-keyword">async</span> Task&lt;ActionResult&lt;IReadOnlyList&lt;TaskResponseDto&gt;&gt;&gt; GetAll(
+        [<span class="hljs-meta">FromQuery</span>] <span class="hljs-built_in">string</span>? status,
+        [<span class="hljs-meta">FromQuery</span>] <span class="hljs-built_in">string</span>? search,
+        CancellationToken ct)
+    {
+        <span class="hljs-keyword">var</span> tasks = <span class="hljs-keyword">await</span> _taskService.GetTasksAsync(status, search, ct);
+        <span class="hljs-keyword">return</span> Ok(tasks);
+    }
+
+    <span class="hljs-comment">// GET /api/tasks/{id}</span>
+    [<span class="hljs-meta">HttpGet(<span class="hljs-string">&quot;{id:int}&quot;</span>)</span>]
+    [<span class="hljs-meta">ProducesResponseType(StatusCodes.Status200OK)</span>]
+    [<span class="hljs-meta">ProducesResponseType(StatusCodes.Status404NotFound)</span>]
+    <span class="hljs-keyword">public</span> <span class="hljs-keyword">async</span> Task&lt;ActionResult&lt;TaskResponseDto&gt;&gt; GetById(<span class="hljs-built_in">int</span> id, CancellationToken ct)
+    {
+        <span class="hljs-keyword">var</span> task = <span class="hljs-keyword">await</span> _taskService.GetTaskByIdAsync(id, ct);
+        <span class="hljs-keyword">if</span> (task <span class="hljs-keyword">is</span> <span class="hljs-literal">null</span>)
+            <span class="hljs-keyword">return</span> NotFound(<span class="hljs-keyword">new</span> { message = <span class="hljs-string">$&quot;Task with ID <span class="hljs-subst">{id}</span> was not found.&quot;</span> });
+
+        <span class="hljs-keyword">return</span> Ok(task);
+    }
+
+    <span class="hljs-comment">// POST /api/tasks</span>
+    [<span class="hljs-meta">HttpPost</span>]
+    [<span class="hljs-meta">ProducesResponseType(StatusCodes.Status201Created)</span>]
+    [<span class="hljs-meta">ProducesResponseType(StatusCodes.Status400BadRequest)</span>]
+    <span class="hljs-keyword">public</span> <span class="hljs-keyword">async</span> Task&lt;ActionResult&lt;TaskResponseDto&gt;&gt; Create([FromBody] TaskCreateDto dto, CancellationToken ct)
+    {
+        <span class="hljs-keyword">var</span> created = <span class="hljs-keyword">await</span> _taskService.CreateTaskAsync(dto, ct);
+        <span class="hljs-keyword">return</span> CreatedAtAction(<span class="hljs-keyword">nameof</span>(GetById), <span class="hljs-keyword">new</span> { id = created.Id }, created);
+    }
+
+    <span class="hljs-comment">// PUT /api/tasks/{id}</span>
+    [<span class="hljs-meta">HttpPut(<span class="hljs-string">&quot;{id:int}&quot;</span>)</span>]
+    [<span class="hljs-meta">ProducesResponseType(StatusCodes.Status204NoContent)</span>]
+    [<span class="hljs-meta">ProducesResponseType(StatusCodes.Status404NotFound)</span>]
+    <span class="hljs-function"><span class="hljs-keyword">public</span> <span class="hljs-keyword">async</span> Task&lt;IActionResult&gt; <span class="hljs-title">Update</span>(<span class="hljs-params"><span class="hljs-built_in">int</span> id, [FromBody] TaskUpdateDto dto, CancellationToken ct</span>)</span>
+    {
+        <span class="hljs-keyword">var</span> success = <span class="hljs-keyword">await</span> _taskService.UpdateTaskAsync(id, dto, ct);
+        <span class="hljs-keyword">if</span> (!success)
+            <span class="hljs-keyword">return</span> NotFound(<span class="hljs-keyword">new</span> { message = <span class="hljs-string">$&quot;Task with ID <span class="hljs-subst">{id}</span> was not found.&quot;</span> });
+
+        <span class="hljs-keyword">return</span> NoContent(); <span class="hljs-comment">// HTTP 204: Successful update with no body content returned</span>
+    }
+
+    <span class="hljs-comment">// DELETE /api/tasks/{id}</span>
+    [<span class="hljs-meta">HttpDelete(<span class="hljs-string">&quot;{id:int}&quot;</span>)</span>]
+    [<span class="hljs-meta">ProducesResponseType(StatusCodes.Status204NoContent)</span>]
+    [<span class="hljs-meta">ProducesResponseType(StatusCodes.Status404NotFound)</span>]
+    <span class="hljs-function"><span class="hljs-keyword">public</span> <span class="hljs-keyword">async</span> Task&lt;IActionResult&gt; <span class="hljs-title">Delete</span>(<span class="hljs-params"><span class="hljs-built_in">int</span> id, CancellationToken ct</span>)</span>
+    {
+        <span class="hljs-keyword">var</span> success = <span class="hljs-keyword">await</span> _taskService.DeleteTaskAsync(id, ct);
+        <span class="hljs-keyword">if</span> (!success)
+            <span class="hljs-keyword">return</span> NotFound(<span class="hljs-keyword">new</span> { message = <span class="hljs-string">$&quot;Task with ID <span class="hljs-subst">{id}</span> was not found.&quot;</span> });
+
+        <span class="hljs-keyword">return</span> NoContent();
+    }
+}
+</code></pre>
+<h5 class="code-line has-line-data" data-line-start="313" data-line-end="314"><a id="Wiring_DI_in_Programcs_313"></a>Wiring DI in <code>Program.cs</code></h5>
+<pre><code class="has-line-data language-csharp" data-line-start="315" data-line-end="319"><span class="hljs-comment">// Register dependencies in order of scope</span>
+builder.Services.AddScoped&lt;ITaskRepository, EfTaskRepository&gt;();
+builder.Services.AddScoped&lt;ITaskService, TaskService&gt;();
+</code></pre>
+<hr>
+<h3 class="code-line has-line-data" data-line-start="322" data-line-end="323"><a id="LinebyLine_Beginner_Explanation_322"></a>Line-by-Line Beginner Explanation</h3>
+<ul>
+<li class="has-line-data" data-line-start="323" data-line-end="324"><strong><code>CreatedAtAction(nameof(GetById), ...)</code></strong>: Returns HTTP status <code>201 Created</code> along with a <code>Location</code> header (e.g., <code>Location: https://localhost:5001/api/tasks/5</code>), informing the client where to find the newly minted resource.</li>
+<li class="has-line-data" data-line-start="324" data-line-end="325"><strong><code>NoContent()</code></strong>: Returns HTTP status <code>204 No Content</code>. In REST conventions, successful updates (<code>PUT</code>/<code>PATCH</code>) and deletes (<code>DELETE</code>) commonly return 204 when no response payload is needed.</li>
+<li class="has-line-data" data-line-start="325" data-line-end="327"><strong><code>_context.SaveChangesAsync(ct)</code></strong>: Executes all queued SQL statements inside an implicit atomic transaction. If any error occurs, the entire transaction is rolled back automatically.</li>
+</ul>
+<hr>
+<h3 class="code-line has-line-data" data-line-start="329" data-line-end="330"><a id="Common_Beginner_Mistakes_Pro_Tips_329"></a>Common Beginner Mistakes &amp; Pro Tips</h3>
+<blockquote>
+<p class="has-line-data" data-line-start="331" data-line-end="333">[!WARNING]<br>
+<strong>Forgetting <code>await</code> on <code>SaveChangesAsync()</code></strong>: Writing <code>_context.SaveChangesAsync(ct);</code> without <code>await</code> spawns a background task. The HTTP request might finish before SQL Server writes the data, causing erratic race conditions.</p>
+</blockquote>
+<blockquote>
+<p class="has-line-data" data-line-start="334" data-line-end="337">[!IMPORTANT]<br>
+<strong>Controllers should stay thin!</strong><br>
+Never inject <code>TaskDbContext</code> directly into <code>TasksController</code>. Controllers should only care about HTTP request handling, status codes, and model validation. All query logic belongs in Repositories/Services.</p>
+</blockquote>
+<blockquote>
+<p class="has-line-data" data-line-start="338" data-line-end="341">[!TIP]<br>
+<strong>Use <code>CancellationToken</code> in every async repository call.</strong><br>
+If an end-user navigates away or cancels a slow search request, passing <code>ct</code> aborts the SQL Server query instantly, saving database server CPU.</p>
+</blockquote>
+
+</body>
+</html>

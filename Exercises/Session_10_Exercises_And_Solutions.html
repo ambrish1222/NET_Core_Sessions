@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Untitled Document.md</title>
+  <style>
+  @import url("https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.9.0-alpha2/katex.min.css");
+
+  body {
+    font-family: Georgia, Cambria, serif;
+    font-size: 14px;
+    line-height: 1.7;
+    color: #373D49;
+    max-width: 800px;
+    margin: 0 auto;
+    padding: 2rem;
+  }
+  h1, h2, h3, h4, h5, h6 {
+    font-family: "Source Sans Pro", "Helvetica Neue", Helvetica, Arial, sans-serif;
+    font-weight: 600;
+    margin-top: 1.5em;
+    margin-bottom: 0.5em;
+  }
+  h1 { font-size: 2em; }
+  h2 { font-size: 1.5em; }
+  h3 { font-size: 1.25em; }
+  a { color: #35D7BB; text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  code {
+    font-family: "Ubuntu Mono", Monaco, monospace;
+    background: #F5F7FA;
+    padding: 0.2em 0.4em;
+    border-radius: 3px;
+  }
+  pre {
+    background: #F5F7FA;
+    padding: 1em;
+    border-radius: 3px;
+    overflow-x: auto;
+  }
+  .hljs {
+    display: block;
+    overflow-x: auto;
+    padding: 0;
+    color: #333;
+  }
+  pre code { background: none; padding: 0; }
+  blockquote {
+    border-left: 3px solid #A0AABF;
+    padding-left: 1em;
+    margin-left: 0;
+    font-style: italic;
+    color: #666;
+  }
+  table {
+    border-collapse: collapse;
+    width: 100%;
+  }
+  th, td {
+    border: 1px solid #E8E8E8;
+    padding: 0.5em;
+    text-align: left;
+  }
+  th {
+    background: #F5F7FA;
+    font-weight: 600;
+  }
+  #preview .table {
+    width: auto;
+  }
+  img {
+    max-width: 100%;
+    height: auto;
+  }
+  .katex-display {
+    overflow-x: auto;
+    overflow-y: hidden;
+  }
+</style>
+</head>
+<body id="preview">
+<h1 class="code-line has-line-data" data-line-start="0" data-line-end="1"><a id="Session_10_Practical_Exercises_Solutions_0"></a>Session 10: Practical Exercises &amp; Solutions</h1>
+<h2 class="code-line has-line-data" data-line-start="1" data-line-end="2"><a id="Entity_Framework_Core_Fundamentals_DbContext_Migrations_Fresher_Beginner_Guide_1"></a>Entity Framework Core Fundamentals, DbContext &amp; Migrations (Fresher / Beginner Guide)</h2>
+<hr>
+<h3 class="code-line has-line-data" data-line-start="5" data-line-end="6"><a id="Overview_Learning_Goals_5"></a>Overview &amp; Learning Goals</h3>
+<p class="has-line-data" data-line-start="6" data-line-end="7">In this session, you learned how <strong>Entity Framework Core (EF Core)</strong> acts as an Object-Relational Mapper (ORM), bridging the gap between C# object-oriented code and relational SQL Server tables. You will learn how to define entity classes, configure a <code>DbContext</code>, register it in the dependency injection container, and use EF Core CLI migration commands to evolve the database schema safely.</p>
+<p class="has-line-data" data-line-start="8" data-line-end="9">By completing these exercises, you will:</p>
+<ol>
+<li class="has-line-data" data-line-start="9" data-line-end="10">Model C# domain entities (<code>TaskItem</code> and <code>User</code>) that represent database tables.</li>
+<li class="has-line-data" data-line-start="10" data-line-end="11">Build a custom <code>TaskDbContext</code> subclassing EF Core’s <code>DbContext</code>.</li>
+<li class="has-line-data" data-line-start="11" data-line-end="12">Register the <code>TaskDbContext</code> in <code>Program.cs</code> using SQL Server connection strings from <code>appsettings.json</code>.</li>
+<li class="has-line-data" data-line-start="12" data-line-end="13">Run Code-First CLI migration commands (<code>dotnet ef migrations add InitialCreate</code>, <code>dotnet ef database update</code>).</li>
+<li class="has-line-data" data-line-start="13" data-line-end="15">Seed initial baseline records safely using <code>HasData</code>.</li>
+</ol>
+<hr>
+<h3 class="code-line has-line-data" data-line-start="17" data-line-end="18"><a id="Exercise_1_Domain_Entities_TaskItemcs_Usercs_17"></a>Exercise 1: Domain Entities (<code>TaskItem.cs</code> &amp; <code>User.cs</code>)</h3>
+<h4 class="code-line has-line-data" data-line-start="19" data-line-end="20"><a id="RealWorld_Scenario_19"></a>Real-World Scenario</h4>
+<p class="has-line-data" data-line-start="20" data-line-end="21">In the <strong>TaskMaster API</strong>, every task belongs to an assigned user. Instead of writing raw SQL <code>CREATE TABLE</code> scripts by hand, you define C# classes. EF Core maps these classes to physical database tables (<code>Users</code> and <code>Tasks</code>).</p>
+<h4 class="code-line has-line-data" data-line-start="22" data-line-end="23"><a id="StepbyStep_Instructions_22"></a>Step-by-Step Instructions</h4>
+<ol>
+<li class="has-line-data" data-line-start="23" data-line-end="24">In your project, create an <code>Entities</code> folder.</li>
+<li class="has-line-data" data-line-start="24" data-line-end="25">Create <code>User.cs</code> with an auto-incrementing integer <code>Id</code>, <code>Username</code>, <code>Email</code>, and a navigation collection of tasks.</li>
+<li class="has-line-data" data-line-start="25" data-line-end="27">Create <code>TaskItem.cs</code> with <code>Id</code>, <code>Title</code>, <code>Description</code>, <code>Status</code>, <code>Priority</code>, <code>DueDate</code>, and a Foreign Key <code>UserId</code>.</li>
+</ol>
+<h4 class="code-line has-line-data" data-line-start="27" data-line-end="28"><a id="Complete_Working_Solution_27"></a>Complete Working Solution</h4>
+<h5 class="code-line has-line-data" data-line-start="29" data-line-end="30"><a id="EntitiesUsercs_29"></a><code>Entities/User.cs</code></h5>
+<pre><code class="has-line-data language-csharp" data-line-start="31" data-line-end="54"><span class="hljs-keyword">using</span> System.ComponentModel.DataAnnotations;
+
+<span class="hljs-keyword">namespace</span> <span class="hljs-title">TaskMaster.Entities</span>;
+
+<span class="hljs-keyword">public</span> <span class="hljs-keyword">class</span> <span class="hljs-title">User</span>
+{
+    <span class="hljs-keyword">public</span> <span class="hljs-built_in">int</span> Id { <span class="hljs-keyword">get</span>; <span class="hljs-keyword">set</span>; }
+
+    [<span class="hljs-meta">Required</span>]
+    [<span class="hljs-meta">MaxLength(50)</span>]
+    <span class="hljs-keyword">public</span> <span class="hljs-built_in">string</span> Username { <span class="hljs-keyword">get</span>; <span class="hljs-keyword">set</span>; } = <span class="hljs-built_in">string</span>.Empty;
+
+    [<span class="hljs-meta">Required</span>]
+    [<span class="hljs-meta">EmailAddress</span>]
+    [<span class="hljs-meta">MaxLength(100)</span>]
+    <span class="hljs-keyword">public</span> <span class="hljs-built_in">string</span> Email { <span class="hljs-keyword">get</span>; <span class="hljs-keyword">set</span>; } = <span class="hljs-built_in">string</span>.Empty;
+
+    <span class="hljs-keyword">public</span> DateTime CreatedAtUtc { <span class="hljs-keyword">get</span>; <span class="hljs-keyword">set</span>; } = DateTime.UtcNow;
+
+    <span class="hljs-comment">// Navigation property: One user has many tasks</span>
+    <span class="hljs-keyword">public</span> List&lt;TaskItem&gt; Tasks { <span class="hljs-keyword">get</span>; <span class="hljs-keyword">set</span>; } = <span class="hljs-keyword">new</span>();
+}
+</code></pre>
+<h5 class="code-line has-line-data" data-line-start="55" data-line-end="56"><a id="EntitiesTaskItemcs_55"></a><code>Entities/TaskItem.cs</code></h5>
+<pre><code class="has-line-data language-csharp" data-line-start="57" data-line-end="91"><span class="hljs-keyword">using</span> System.ComponentModel.DataAnnotations;
+<span class="hljs-keyword">using</span> System.ComponentModel.DataAnnotations.Schema;
+
+<span class="hljs-keyword">namespace</span> <span class="hljs-title">TaskMaster.Entities</span>;
+
+<span class="hljs-keyword">public</span> <span class="hljs-keyword">class</span> <span class="hljs-title">TaskItem</span>
+{
+    <span class="hljs-keyword">public</span> <span class="hljs-built_in">int</span> Id { <span class="hljs-keyword">get</span>; <span class="hljs-keyword">set</span>; }
+
+    [<span class="hljs-meta">Required</span>]
+    [<span class="hljs-meta">MaxLength(150)</span>]
+    <span class="hljs-keyword">public</span> <span class="hljs-built_in">string</span> Title { <span class="hljs-keyword">get</span>; <span class="hljs-keyword">set</span>; } = <span class="hljs-built_in">string</span>.Empty;
+
+    [<span class="hljs-meta">MaxLength(500)</span>]
+    <span class="hljs-keyword">public</span> <span class="hljs-built_in">string</span>? Description { <span class="hljs-keyword">get</span>; <span class="hljs-keyword">set</span>; }
+
+    [<span class="hljs-meta">Required</span>]
+    [<span class="hljs-meta">MaxLength(20)</span>]
+    <span class="hljs-keyword">public</span> <span class="hljs-built_in">string</span> Status { <span class="hljs-keyword">get</span>; <span class="hljs-keyword">set</span>; } = <span class="hljs-string">&quot;Pending&quot;</span>; <span class="hljs-comment">// &quot;Pending&quot;, &quot;InProgress&quot;, &quot;Completed&quot;</span>
+
+    <span class="hljs-keyword">public</span> <span class="hljs-built_in">int</span> Priority { <span class="hljs-keyword">get</span>; <span class="hljs-keyword">set</span>; } = <span class="hljs-number">2</span>; <span class="hljs-comment">// 1 = High, 2 = Medium, 3 = Low</span>
+
+    <span class="hljs-keyword">public</span> DateTime DueDate { <span class="hljs-keyword">get</span>; <span class="hljs-keyword">set</span>; }
+
+    <span class="hljs-keyword">public</span> DateTime CreatedAtUtc { <span class="hljs-keyword">get</span>; <span class="hljs-keyword">set</span>; } = DateTime.UtcNow;
+
+    <span class="hljs-comment">// Foreign Key referencing User.Id</span>
+    <span class="hljs-keyword">public</span> <span class="hljs-built_in">int</span> UserId { <span class="hljs-keyword">get</span>; <span class="hljs-keyword">set</span>; }
+
+    <span class="hljs-comment">// Navigation property pointing to the parent User</span>
+    [<span class="hljs-meta">ForeignKey(nameof(UserId))</span>]
+    <span class="hljs-keyword">public</span> User? User { <span class="hljs-keyword">get</span>; <span class="hljs-keyword">set</span>; }
+}
+</code></pre>
+<hr>
+<h3 class="code-line has-line-data" data-line-start="94" data-line-end="95"><a id="Exercise_2_Building_TaskDbContext_DI_Registration_94"></a>Exercise 2: Building <code>TaskDbContext</code> &amp; DI Registration</h3>
+<h4 class="code-line has-line-data" data-line-start="96" data-line-end="97"><a id="RealWorld_Scenario_96"></a>Real-World Scenario</h4>
+<p class="has-line-data" data-line-start="97" data-line-end="98">The <code>DbContext</code> represents a session with the database. It exposes <code>DbSet&lt;T&gt;</code> properties that allow querying and saving instances of <code>User</code> and <code>TaskItem</code>. We must register <code>TaskDbContext</code> in <a href="http://ASP.NET">ASP.NET</a> Core’s Dependency Injection container with a lifetime of <strong>Scoped</strong> (created once per incoming HTTP request).</p>
+<h4 class="code-line has-line-data" data-line-start="99" data-line-end="100"><a id="StepbyStep_Instructions_99"></a>Step-by-Step Instructions</h4>
+<ol>
+<li class="has-line-data" data-line-start="100" data-line-end="101">Create a <code>Data</code> folder and add <code>TaskDbContext.cs</code>.</li>
+<li class="has-line-data" data-line-start="101" data-line-end="102">Configure connection strings in <code>appsettings.json</code>.</li>
+<li class="has-line-data" data-line-start="102" data-line-end="104">Register <code>TaskDbContext</code> in <code>Program.cs</code> with <code>builder.Services.AddDbContext&lt;TaskDbContext&gt;()</code>.</li>
+</ol>
+<h4 class="code-line has-line-data" data-line-start="104" data-line-end="105"><a id="Complete_Working_Solution_104"></a>Complete Working Solution</h4>
+<h5 class="code-line has-line-data" data-line-start="106" data-line-end="107"><a id="DataTaskDbContextcs_106"></a><code>Data/TaskDbContext.cs</code></h5>
+<pre><code class="has-line-data language-csharp" data-line-start="108" data-line-end="154"><span class="hljs-keyword">using</span> Microsoft.EntityFrameworkCore;
+<span class="hljs-keyword">using</span> TaskMaster.Entities;
+
+<span class="hljs-keyword">namespace</span> <span class="hljs-title">TaskMaster.Data</span>;
+
+<span class="hljs-keyword">public</span> <span class="hljs-keyword">class</span> <span class="hljs-title">TaskDbContext</span> : <span class="hljs-title">DbContext</span>
+{
+    <span class="hljs-comment">// Constructor accepting DbContextOptions configured in Program.cs</span>
+    <span class="hljs-function"><span class="hljs-keyword">public</span> <span class="hljs-title">TaskDbContext</span>(<span class="hljs-params">DbContextOptions&lt;TaskDbContext&gt; options</span>) : <span class="hljs-title">base</span>(<span class="hljs-params">options</span>)</span>
+    {
+    }
+
+    <span class="hljs-comment">// DbSets represent the physical tables in SQL Server</span>
+    <span class="hljs-keyword">public</span> DbSet&lt;User&gt; Users =&gt; Set&lt;User&gt;();
+    <span class="hljs-keyword">public</span> DbSet&lt;TaskItem&gt; Tasks =&gt; Set&lt;TaskItem&gt;();
+
+    <span class="hljs-function"><span class="hljs-keyword">protected</span> <span class="hljs-keyword">override</span> <span class="hljs-keyword">void</span> <span class="hljs-title">OnModelCreating</span>(<span class="hljs-params">ModelBuilder modelBuilder</span>)</span>
+    {
+        <span class="hljs-keyword">base</span>.OnModelCreating(modelBuilder);
+
+        <span class="hljs-comment">// Model user email as unique</span>
+        modelBuilder.Entity&lt;User&gt;()
+            .HasIndex(u =&gt; u.Email)
+            .IsUnique();
+
+        <span class="hljs-comment">// Seed initial data for development</span>
+        modelBuilder.Entity&lt;User&gt;().HasData(
+            <span class="hljs-keyword">new</span> User { Id = <span class="hljs-number">1</span>, Username = <span class="hljs-string">&quot;admin&quot;</span>, Email = <span class="hljs-string">&quot;admin@taskmaster.com&quot;</span>, CreatedAtUtc = <span class="hljs-keyword">new</span> DateTime(<span class="hljs-number">2026</span>, <span class="hljs-number">1</span>, <span class="hljs-number">1</span>, <span class="hljs-number">0</span>, <span class="hljs-number">0</span>, <span class="hljs-number">0</span>, DateTimeKind.Utc) }
+        );
+
+        modelBuilder.Entity&lt;TaskItem&gt;().HasData(
+            <span class="hljs-keyword">new</span> TaskItem
+            {
+                Id = <span class="hljs-number">1</span>,
+                Title = <span class="hljs-string">&quot;Set up Project Structure&quot;</span>,
+                Description = <span class="hljs-string">&quot;Initialize ASP.NET Core Web API with EF Core&quot;</span>,
+                Status = <span class="hljs-string">&quot;Completed&quot;</span>,
+                Priority = <span class="hljs-number">1</span>,
+                DueDate = <span class="hljs-keyword">new</span> DateTime(<span class="hljs-number">2026</span>, <span class="hljs-number">12</span>, <span class="hljs-number">31</span>, <span class="hljs-number">0</span>, <span class="hljs-number">0</span>, <span class="hljs-number">0</span>, DateTimeKind.Utc),
+                UserId = <span class="hljs-number">1</span>,
+                CreatedAtUtc = <span class="hljs-keyword">new</span> DateTime(<span class="hljs-number">2026</span>, <span class="hljs-number">1</span>, <span class="hljs-number">1</span>, <span class="hljs-number">0</span>, <span class="hljs-number">0</span>, <span class="hljs-number">0</span>, DateTimeKind.Utc)
+            }
+        );
+    }
+}
+</code></pre>
+<h5 class="code-line has-line-data" data-line-start="155" data-line-end="156"><a id="appsettingsjson_155"></a><code>appsettings.json</code></h5>
+<pre><code class="has-line-data language-json" data-line-start="157" data-line-end="170"><span class="hljs-punctuation">{</span>
+  <span class="hljs-attr">&quot;ConnectionStrings&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span>
+    <span class="hljs-attr">&quot;DefaultConnection&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;Server=localhost;Database=TaskMasterDb;Trusted_Connection=True;TrustServerCertificate=True;&quot;</span>
+  <span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;Logging&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span>
+    <span class="hljs-attr">&quot;LogLevel&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span>
+      <span class="hljs-attr">&quot;Default&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;Information&quot;</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">&quot;Microsoft.AspNetCore&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;Warning&quot;</span>
+    <span class="hljs-punctuation">}</span>
+  <span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;AllowedHosts&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;*&quot;</span>
+<span class="hljs-punctuation">}</span>
+</code></pre>
+<h5 class="code-line has-line-data" data-line-start="171" data-line-end="172"><a id="Programcs_171"></a><code>Program.cs</code></h5>
+<pre><code class="has-line-data language-csharp" data-line-start="173" data-line-end="207"><span class="hljs-keyword">using</span> Microsoft.EntityFrameworkCore;
+<span class="hljs-keyword">using</span> TaskMaster.Data;
+
+<span class="hljs-keyword">var</span> builder = WebApplication.CreateBuilder(<span class="hljs-keyword">args</span>);
+
+<span class="hljs-comment">// 1. Read connection string safely</span>
+<span class="hljs-keyword">var</span> connectionString = builder.Configuration.GetConnectionString(<span class="hljs-string">&quot;DefaultConnection&quot;</span>)
+    ?? <span class="hljs-keyword">throw</span> <span class="hljs-keyword">new</span> InvalidOperationException(<span class="hljs-string">&quot;Connection string &#x27;DefaultConnection&#x27; was not found.&quot;</span>);
+
+<span class="hljs-comment">// 2. Register TaskDbContext as Scoped</span>
+builder.Services.AddDbContext&lt;TaskDbContext&gt;(options =&gt;
+    options.UseSqlServer(connectionString, sqlOptions =&gt;
+    {
+        sqlOptions.EnableRetryOnFailure(maxRetryCount: <span class="hljs-number">3</span>, maxRetryDelay: TimeSpan.FromSeconds(<span class="hljs-number">5</span>), errorNumbersToAdd: <span class="hljs-literal">null</span>);
+    }));
+
+builder.Services.AddControllers();
+builder.Services.AddEndpointsApiExplorer();
+builder.Services.AddSwaggerGen();
+
+<span class="hljs-keyword">var</span> app = builder.Build();
+
+<span class="hljs-keyword">if</span> (app.Environment.IsDevelopment())
+{
+    app.UseSwagger();
+    app.UseSwaggerUI();
+}
+
+app.UseHttpsRedirection();
+app.UseAuthorization();
+app.MapControllers();
+
+app.Run();
+</code></pre>
+<hr>
+<h3 class="code-line has-line-data" data-line-start="210" data-line-end="211"><a id="Exercise_3_CodeFirst_CLI_Migrations_210"></a>Exercise 3: Code-First CLI Migrations</h3>
+<h4 class="code-line has-line-data" data-line-start="212" data-line-end="213"><a id="StepbyStep_Instructions_212"></a>Step-by-Step Instructions</h4>
+<p class="has-line-data" data-line-start="213" data-line-end="214">EF Core tracks database changes via <strong>Migrations</strong>. Each migration is a timestamped C# file containing <code>Up()</code> (apply changes) and <code>Down()</code> (revert changes) methods.</p>
+<ol>
+<li class="has-line-data" data-line-start="215" data-line-end="221">Install the required global tool and NuGet packages:<pre><code class="has-line-data language-bash" data-line-start="217" data-line-end="221">dotnet tool install --global dotnet-ef
+dotnet add package Microsoft.EntityFrameworkCore.SqlServer
+dotnet add package Microsoft.EntityFrameworkCore.Design
+</code></pre>
+</li>
+<li class="has-line-data" data-line-start="221" data-line-end="225">Generate your very first migration:<pre><code class="has-line-data language-bash" data-line-start="223" data-line-end="225">dotnet ef migrations add InitialCreate
+</code></pre>
+</li>
+<li class="has-line-data" data-line-start="225" data-line-end="230">Apply the migration to SQL Server:<pre><code class="has-line-data language-bash" data-line-start="227" data-line-end="229">dotnet ef database update
+</code></pre>
+</li>
+</ol>
+<h4 class="code-line has-line-data" data-line-start="230" data-line-end="231"><a id="Migration_Commands_Reference_Table_230"></a>Migration Commands Reference Table</h4>
+<table class="table table-striped table-bordered">
+<thead>
+<tr>
+<th style="text-align:left">Command</th>
+<th style="text-align:left">Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><code>dotnet ef migrations add &lt;Name&gt;</code></td>
+<td style="text-align:left">Scaffolds a new migration file tracking C# entity changes.</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>dotnet ef database update</code></td>
+<td style="text-align:left">Applies all pending migrations up to the latest one onto the database.</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>dotnet ef database update &lt;MigrationName&gt;</code></td>
+<td style="text-align:left">Rolls back or advances the database to a specific historical migration.</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>dotnet ef migrations remove</code></td>
+<td style="text-align:left">Removes the most recent migration (only if not yet applied to database).</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>dotnet ef migrations script</code></td>
+<td style="text-align:left">Generates pure SQL DDL scripts suitable for automated DevOps CI/CD pipelines.</td>
+</tr>
+</tbody>
+</table>
+<hr>
+<h3 class="code-line has-line-data" data-line-start="241" data-line-end="242"><a id="LinebyLine_Beginner_Explanation_241"></a>Line-by-Line Beginner Explanation</h3>
+<ul>
+<li class="has-line-data" data-line-start="242" data-line-end="243"><strong><code>Set&lt;T&gt;()</code></strong>: In modern C# with nullable reference types enabled, <code>DbSet&lt;TaskItem&gt; Tasks =&gt; Set&lt;TaskItem&gt;();</code> initializes the property cleanly without generating nullability compiler warnings.</li>
+<li class="has-line-data" data-line-start="243" data-line-end="244"><strong><code>EnableRetryOnFailure</code></strong>: Transient network drops happen in cloud environments. This built-in EF Core feature automatically retries failed database connections up to 3 times before throwing an error.</li>
+<li class="has-line-data" data-line-start="244" data-line-end="245"><strong><code>OnModelCreating</code></strong>: A lifecycle method where you can fine-tune table structures, add unique constraints, specify indexes, and define seed data.</li>
+<li class="has-line-data" data-line-start="245" data-line-end="247"><strong><code>TrustServerCertificate=True</code></strong>: Used in local development environments where SQL Server is using a self-signed local SSL certificate.</li>
+</ul>
+<hr>
+<h3 class="code-line has-line-data" data-line-start="249" data-line-end="250"><a id="Common_Beginner_Mistakes_Pro_Tips_249"></a>Common Beginner Mistakes &amp; Pro Tips</h3>
+<blockquote>
+<p class="has-line-data" data-line-start="251" data-line-end="253">[!WARNING]<br>
+<strong>Never commit hardcoded database passwords to Git repositories.</strong> For local development, use Windows Integrated Authentication (<code>Trusted_Connection=True;</code>) or .NET User Secrets (<code>dotnet user-secrets set &quot;ConnectionStrings:DefaultConnection&quot; &quot;...&quot;</code>).</p>
+</blockquote>
+<blockquote>
+<p class="has-line-data" data-line-start="254" data-line-end="256">[!IMPORTANT]<br>
+<strong>Always register <code>DbContext</code> as <code>Scoped</code> (the default in <code>AddDbContext</code>).</strong> Never register a <code>DbContext</code> as <code>Singleton</code>. A <code>DbContext</code> is not thread-safe; sharing one instance across simultaneous HTTP requests causes concurrency race conditions and corrupt memory states.</p>
+</blockquote>
+<blockquote>
+<p class="has-line-data" data-line-start="257" data-line-end="259">[!TIP]<br>
+<strong>Did you make a mistake in a migration before pushing?</strong> Do not delete migration files manually from disk. Run <code>dotnet ef migrations remove</code> instead, which cleanly keeps your snapshot file in sync.</p>
+</blockquote>
+
+</body>
+</html>

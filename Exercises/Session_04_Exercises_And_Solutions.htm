@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Untitled Document.md</title>
+  <style>
+  @import url("https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.9.0-alpha2/katex.min.css");
+
+  body {
+    font-family: Georgia, Cambria, serif;
+    font-size: 14px;
+    line-height: 1.7;
+    color: #373D49;
+    max-width: 800px;
+    margin: 0 auto;
+    padding: 2rem;
+  }
+  h1, h2, h3, h4, h5, h6 {
+    font-family: "Source Sans Pro", "Helvetica Neue", Helvetica, Arial, sans-serif;
+    font-weight: 600;
+    margin-top: 1.5em;
+    margin-bottom: 0.5em;
+  }
+  h1 { font-size: 2em; }
+  h2 { font-size: 1.5em; }
+  h3 { font-size: 1.25em; }
+  a { color: #35D7BB; text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  code {
+    font-family: "Ubuntu Mono", Monaco, monospace;
+    background: #F5F7FA;
+    padding: 0.2em 0.4em;
+    border-radius: 3px;
+  }
+  pre {
+    background: #F5F7FA;
+    padding: 1em;
+    border-radius: 3px;
+    overflow-x: auto;
+  }
+  .hljs {
+    display: block;
+    overflow-x: auto;
+    padding: 0;
+    color: #333;
+  }
+  pre code { background: none; padding: 0; }
+  blockquote {
+    border-left: 3px solid #A0AABF;
+    padding-left: 1em;
+    margin-left: 0;
+    font-style: italic;
+    color: #666;
+  }
+  table {
+    border-collapse: collapse;
+    width: 100%;
+  }
+  th, td {
+    border: 1px solid #E8E8E8;
+    padding: 0.5em;
+    text-align: left;
+  }
+  th {
+    background: #F5F7FA;
+    font-weight: 600;
+  }
+  #preview .table {
+    width: auto;
+  }
+  img {
+    max-width: 100%;
+    height: auto;
+  }
+  .katex-display {
+    overflow-x: auto;
+    overflow-y: hidden;
+  }
+</style>
+</head>
+<body id="preview">
+<h1 class="code-line has-line-data" data-line-start="0" data-line-end="1"><a id="Session_04_Practical_Exercises_Solutions_0"></a>Session 04: Practical Exercises &amp; Solutions</h1>
+<h2 class="code-line has-line-data" data-line-start="1" data-line-end="2"><a id="Collections_LINQ_Exception_Handling_Fresher_Beginner_Guide_1"></a>Collections, LINQ &amp; Exception Handling (Fresher / Beginner Guide)</h2>
+<hr>
+<h3 class="code-line has-line-data" data-line-start="5" data-line-end="6"><a id="Overview_Learning_Goals_5"></a>Overview &amp; Learning Goals</h3>
+<p class="has-line-data" data-line-start="6" data-line-end="7">In this session, you learned how to manage groups of objects using generic collections (<code>List&lt;T&gt;</code>, <code>Dictionary&lt;TKey, TValue&gt;</code>), query and filter data elegantly using <strong>LINQ</strong> (Language Integrated Query: <code>Where</code>, <code>Select</code>, <code>OrderBy</code>, <code>FirstOrDefault</code>, <code>Any</code>, <code>Count</code>), understand <strong>Deferred Execution</strong>, and guard against bugs using robust <strong>Exception Handling</strong> (<code>try/catch/finally</code>, <code>throw</code>, guard clauses).</p>
+<p class="has-line-data" data-line-start="8" data-line-end="9">By completing these exercises, you will:</p>
+<ol>
+<li class="has-line-data" data-line-start="9" data-line-end="10">Write expressive, high-performance LINQ queries for filtering and projecting task records.</li>
+<li class="has-line-data" data-line-start="10" data-line-end="11">Refactor repository methods from manual <code>foreach</code> loops to clean 1-line LINQ expressions.</li>
+<li class="has-line-data" data-line-start="11" data-line-end="13">Apply defensive programming guard clauses to prevent invalid state.</li>
+</ol>
+<hr>
+<h3 class="code-line has-line-data" data-line-start="15" data-line-end="16"><a id="Exercise_1_Essential_LINQ_Queries_on_Task_Data_15"></a>Exercise 1: Essential LINQ Queries on Task Data</h3>
+<h4 class="code-line has-line-data" data-line-start="17" data-line-end="18"><a id="Problem_Statement_17"></a>Problem Statement</h4>
+<p class="has-line-data" data-line-start="18" data-line-end="19">Create a seed collection of 8 <code>TaskItem</code> objects with varied priorities, statuses, and due dates. Write LINQ queries to answer common business questions asked by dashboard users.</p>
+<h4 class="code-line has-line-data" data-line-start="20" data-line-end="21"><a id="Complete_Working_Solution_Programcs_20"></a>Complete Working Solution (<code>Program.cs</code>)</h4>
+<pre><code class="has-line-data language-csharp" data-line-start="22" data-line-end="82"><span class="hljs-meta">#nullable enable</span>
+
+<span class="hljs-keyword">public</span> <span class="hljs-built_in">enum</span> TaskStatus { Pending, InProgress, Completed }
+<span class="hljs-keyword">public</span> <span class="hljs-built_in">enum</span> TaskPriority { Low, Medium, High }
+
+<span class="hljs-keyword">public</span> <span class="hljs-keyword">class</span> <span class="hljs-title">TaskItem</span>
+{
+    <span class="hljs-keyword">public</span> <span class="hljs-built_in">int</span> Id { <span class="hljs-keyword">get</span>; <span class="hljs-keyword">set</span>; }
+    <span class="hljs-keyword">public</span> <span class="hljs-built_in">string</span> Title { <span class="hljs-keyword">get</span>; <span class="hljs-keyword">set</span>; } = <span class="hljs-built_in">string</span>.Empty;
+    <span class="hljs-keyword">public</span> TaskStatus Status { <span class="hljs-keyword">get</span>; <span class="hljs-keyword">set</span>; }
+    <span class="hljs-keyword">public</span> TaskPriority Priority { <span class="hljs-keyword">get</span>; <span class="hljs-keyword">set</span>; }
+    <span class="hljs-keyword">public</span> DateTime DueDate { <span class="hljs-keyword">get</span>; <span class="hljs-keyword">set</span>; }
+}
+
+<span class="hljs-keyword">class</span> <span class="hljs-title">Program</span>
+{
+    <span class="hljs-function"><span class="hljs-keyword">static</span> <span class="hljs-keyword">void</span> <span class="hljs-title">Main</span>()</span>
+    {
+        <span class="hljs-keyword">var</span> tasks = <span class="hljs-keyword">new</span> List&lt;TaskItem&gt;
+        {
+            <span class="hljs-keyword">new</span>() { Id = <span class="hljs-number">1</span>, Title = <span class="hljs-string">&quot;Setup GitHub Repository&quot;</span>, Status = TaskStatus.Completed, Priority = TaskPriority.High, DueDate = DateTime.UtcNow.AddDays(<span class="hljs-number">-3</span>) },
+            <span class="hljs-keyword">new</span>() { Id = <span class="hljs-number">2</span>, Title = <span class="hljs-string">&quot;Write Database Migrations&quot;</span>, Status = TaskStatus.InProgress, Priority = TaskPriority.High, DueDate = DateTime.UtcNow.AddDays(<span class="hljs-number">1</span>) },
+            <span class="hljs-keyword">new</span>() { Id = <span class="hljs-number">3</span>, Title = <span class="hljs-string">&quot;Create JWT Auth Middleware&quot;</span>, Status = TaskStatus.Pending, Priority = TaskPriority.High, DueDate = DateTime.UtcNow.AddDays(<span class="hljs-number">4</span>) },
+            <span class="hljs-keyword">new</span>() { Id = <span class="hljs-number">4</span>, Title = <span class="hljs-string">&quot;Design Swagger UI Docs&quot;</span>, Status = TaskStatus.Pending, Priority = TaskPriority.Low, DueDate = DateTime.UtcNow.AddDays(<span class="hljs-number">7</span>) },
+            <span class="hljs-keyword">new</span>() { Id = <span class="hljs-number">5</span>, Title = <span class="hljs-string">&quot;Write Unit Tests for Service&quot;</span>, Status = TaskStatus.Pending, Priority = TaskPriority.Medium, DueDate = DateTime.UtcNow.AddDays(<span class="hljs-number">2</span>) },
+            <span class="hljs-keyword">new</span>() { Id = <span class="hljs-number">6</span>, Title = <span class="hljs-string">&quot;Setup Docker Compose&quot;</span>, Status = TaskStatus.Completed, Priority = TaskPriority.Medium, DueDate = DateTime.UtcNow.AddDays(<span class="hljs-number">-1</span>) },
+            <span class="hljs-keyword">new</span>() { Id = <span class="hljs-number">7</span>, Title = <span class="hljs-string">&quot;Configure CORS for Angular&quot;</span>, Status = TaskStatus.Pending, Priority = TaskPriority.Low, DueDate = DateTime.UtcNow.AddDays(<span class="hljs-number">5</span>) },
+            <span class="hljs-keyword">new</span>() { Id = <span class="hljs-number">8</span>, Title = <span class="hljs-string">&quot;Hotfix Null Pointer in Login&quot;</span>, Status = TaskStatus.Pending, Priority = TaskPriority.High, DueDate = DateTime.UtcNow.AddDays(<span class="hljs-number">-2</span>) } <span class="hljs-comment">// Overdue!</span>
+        };
+
+        <span class="hljs-comment">// Query 1: Find all Completed Tasks (Where)</span>
+        <span class="hljs-keyword">var</span> completedTasks = tasks.Where(t =&gt; t.Status == TaskStatus.Completed).ToList();
+        Console.WriteLine(<span class="hljs-string">$&quot;1. Completed Tasks count: <span class="hljs-subst">{completedTasks.Count}</span>&quot;</span>);
+
+        <span class="hljs-comment">// Query 2: Find High-Priority Incomplete Tasks (Compound Where)</span>
+        <span class="hljs-keyword">var</span> urgentTasks = tasks
+            .Where(t =&gt; t.Priority == TaskPriority.High &amp;&amp; t.Status != TaskStatus.Completed)
+            .ToList();
+        Console.WriteLine(<span class="hljs-string">&quot;2. Urgent Incomplete Tasks:&quot;</span>);
+        urgentTasks.ForEach(t =&gt; Console.WriteLine(<span class="hljs-string">$&quot;   * [<span class="hljs-subst">{t.Id}</span>] <span class="hljs-subst">{t.Title}</span> (Due: <span class="hljs-subst">{t.DueDate:dd-MMM}</span>)&quot;</span>));
+
+        <span class="hljs-comment">// Query 3: Sort tasks by DueDate ascending (OrderBy)</span>
+        <span class="hljs-keyword">var</span> sortedByDue = tasks.OrderBy(t =&gt; t.DueDate).ToList();
+        Console.WriteLine(<span class="hljs-string">$&quot;\n3. Earliest Due Task: \&quot;<span class="hljs-subst">{sortedByDue.First().Title}</span>\&quot;&quot;</span>);
+
+        <span class="hljs-comment">// Query 4: Project only Task Titles as List&lt;string&gt; (Select)</span>
+        List&lt;<span class="hljs-built_in">string</span>&gt; taskTitles = tasks.Select(t =&gt; t.Title).ToList();
+        Console.WriteLine(<span class="hljs-string">$&quot;\n4. Extracted <span class="hljs-subst">{taskTitles.Count}</span> titles using Select().&quot;</span>);
+
+        <span class="hljs-comment">// Query 5: Find a single task by ID safely (FirstOrDefault)</span>
+        <span class="hljs-built_in">int</span> searchId = <span class="hljs-number">3</span>;
+        TaskItem? found = tasks.FirstOrDefault(t =&gt; t.Id == searchId);
+        Console.WriteLine(<span class="hljs-string">$&quot;\n5. Search ID <span class="hljs-subst">{searchId}</span>: <span class="hljs-subst">{(found != <span class="hljs-literal">null</span> ? found.Title : <span class="hljs-string">&quot;Not Found&quot;</span>)}</span>&quot;</span>);
+
+        <span class="hljs-comment">// Query 6: Check if ANY incomplete task is overdue (Any)</span>
+        <span class="hljs-built_in">bool</span> hasOverdueTasks = tasks.Any(t =&gt; t.DueDate &lt; DateTime.UtcNow &amp;&amp; t.Status != TaskStatus.Completed);
+        Console.WriteLine(<span class="hljs-string">$&quot;\n6. Are any incomplete tasks overdue? <span class="hljs-subst">{hasOverdueTasks}</span>&quot;</span>);
+    }
+}
+</code></pre>
+<h4 class="code-line has-line-data" data-line-start="83" data-line-end="84"><a id="How_the_Code_Works_83"></a>How the Code Works</h4>
+<ul>
+<li class="has-line-data" data-line-start="84" data-line-end="85"><code>Where(predicate)</code>: Filters a sequence based on a condition (like SQL <code>WHERE</code>).</li>
+<li class="has-line-data" data-line-start="85" data-line-end="86"><code>Select(projection)</code>: Transforms each element into a new shape (like SQL <code>SELECT Title</code>).</li>
+<li class="has-line-data" data-line-start="86" data-line-end="87"><code>OrderBy(keySelector)</code>: Sorts elements in ascending order (like SQL <code>ORDER BY DueDate ASC</code>).</li>
+<li class="has-line-data" data-line-start="87" data-line-end="88"><code>FirstOrDefault(predicate)</code>: Finds the first matching element, or returns <code>null</code> if no item matches (guarantees no exception is thrown).</li>
+<li class="has-line-data" data-line-start="88" data-line-end="90"><code>Any(predicate)</code>: Returns a fast <code>bool</code> indicating if at least one matching item exists without scanning the whole list.</li>
+</ul>
+<h4 class="code-line has-line-data" data-line-start="90" data-line-end="91"><a id="Expected_Terminal_Output_90"></a>Expected Terminal Output</h4>
+<pre><code class="has-line-data language-text" data-line-start="92" data-line-end="106">1. Completed Tasks count: 2
+2. Urgent Incomplete Tasks:
+   * [2] Write Database Migrations (Due: 21-Oct)
+   * [3] Create JWT Auth Middleware (Due: 24-Oct)
+   * [8] Hotfix Null Pointer in Login (Due: 18-Oct)
+
+3. Earliest Due Task: &quot;Setup GitHub Repository&quot;
+
+4. Extracted 8 titles using Select().
+
+5. Search ID 3: Create JWT Auth Middleware
+
+6. Are any incomplete tasks overdue? True
+</code></pre>
+<hr>
+<h3 class="code-line has-line-data" data-line-start="109" data-line-end="110"><a id="Exercise_2_Upgrading_InMemoryTaskRepository_with_LINQ_109"></a>Exercise 2: Upgrading <code>InMemoryTaskRepository</code> with LINQ</h3>
+<h4 class="code-line has-line-data" data-line-start="111" data-line-end="112"><a id="Problem_Statement_111"></a>Problem Statement</h4>
+<p class="has-line-data" data-line-start="112" data-line-end="113">Replace imperative <code>foreach</code> loops in <code>InMemoryTaskRepository</code> with concise, production-grade LINQ methods.</p>
+<h4 class="code-line has-line-data" data-line-start="114" data-line-end="115"><a id="Complete_Working_Solution_114"></a>Complete Working Solution</h4>
+<pre><code class="has-line-data language-csharp" data-line-start="116" data-line-end="155"><span class="hljs-meta">#nullable enable</span>
+
+<span class="hljs-keyword">public</span> <span class="hljs-keyword">class</span> <span class="hljs-title">LinqTaskRepository</span>
+{
+    <span class="hljs-keyword">private</span> <span class="hljs-keyword">readonly</span> List&lt;TaskItem&gt; _tasks = <span class="hljs-keyword">new</span>();
+
+    <span class="hljs-function"><span class="hljs-keyword">public</span> <span class="hljs-keyword">void</span> <span class="hljs-title">Add</span>(<span class="hljs-params">TaskItem task</span>)</span>
+    {
+        <span class="hljs-keyword">if</span> (task == <span class="hljs-literal">null</span>) <span class="hljs-keyword">throw</span> <span class="hljs-keyword">new</span> ArgumentNullException(<span class="hljs-keyword">nameof</span>(task));
+        
+        <span class="hljs-comment">// Use Any() to check if ID exists in 1 clean line</span>
+        <span class="hljs-keyword">if</span> (_tasks.Any(t =&gt; t.Id == task.Id))
+        {
+            <span class="hljs-keyword">throw</span> <span class="hljs-keyword">new</span> InvalidOperationException(<span class="hljs-string">$&quot;Task with ID <span class="hljs-subst">{task.Id}</span> already exists.&quot;</span>);
+        }
+
+        _tasks.Add(task);
+    }
+
+    <span class="hljs-function"><span class="hljs-keyword">public</span> IEnumerable&lt;TaskItem&gt; <span class="hljs-title">GetAll</span>()</span> =&gt; _tasks;
+
+    <span class="hljs-keyword">public</span> TaskItem? GetById(<span class="hljs-built_in">int</span> id)
+    {
+        <span class="hljs-comment">// One clean LINQ expression replaces a 6-line foreach loop!</span>
+        <span class="hljs-keyword">return</span> _tasks.FirstOrDefault(t =&gt; t.Id == id);
+    }
+
+    <span class="hljs-function"><span class="hljs-keyword">public</span> IEnumerable&lt;TaskItem&gt; <span class="hljs-title">GetByStatus</span>(<span class="hljs-params">TaskStatus status</span>)</span>
+    {
+        <span class="hljs-keyword">return</span> _tasks.Where(t =&gt; t.Status == status);
+    }
+
+    <span class="hljs-function"><span class="hljs-keyword">public</span> <span class="hljs-built_in">bool</span> <span class="hljs-title">Delete</span>(<span class="hljs-params"><span class="hljs-built_in">int</span> id</span>)</span>
+    {
+        <span class="hljs-keyword">var</span> task = GetById(id);
+        <span class="hljs-keyword">return</span> task != <span class="hljs-literal">null</span> &amp;&amp; _tasks.Remove(task);
+    }
+}
+</code></pre>
+<h4 class="code-line has-line-data" data-line-start="156" data-line-end="157"><a id="Beginner_Architectural_Note_IEnumerableT_vs_ListT_156"></a>Beginner Architectural Note: <code>IEnumerable&lt;T&gt;</code> vs <code>List&lt;T&gt;</code></h4>
+<blockquote>
+<p class="has-line-data" data-line-start="157" data-line-end="159">[!TIP]<br>
+Return <code>IEnumerable&lt;TaskItem&gt;</code> from your repository instead of <code>List&lt;TaskItem&gt;</code>. <code>IEnumerable&lt;T&gt;</code> signals that callers should iterate over or filter the data, while preventing outside classes from accidentally calling <code>_tasks.Clear()</code> or mutating your internal private list directly.</p>
+</blockquote>
+<hr>
+<h3 class="code-line has-line-data" data-line-start="162" data-line-end="163"><a id="Exercise_3_Defensive_Programming_with_Guard_Clauses_162"></a>Exercise 3: Defensive Programming with Guard Clauses</h3>
+<h4 class="code-line has-line-data" data-line-start="164" data-line-end="165"><a id="Problem_Statement_164"></a>Problem Statement</h4>
+<p class="has-line-data" data-line-start="165" data-line-end="167">When an API receives a request to create a task, it must validate the data before storing it.<br>
+Create a method <code>ValidateTask(TaskItem? task)</code> that enforces:</p>
+<ol>
+<li class="has-line-data" data-line-start="167" data-line-end="168">The task object itself cannot be <code>null</code> (<code>ArgumentNullException</code>).</li>
+<li class="has-line-data" data-line-start="168" data-line-end="169">The <code>Title</code> cannot be null, empty, or whitespace (<code>ArgumentException</code>).</li>
+<li class="has-line-data" data-line-start="169" data-line-end="171">The <code>DueDate</code> cannot be more than 10 years in the future (<code>ArgumentOutOfRangeException</code>).</li>
+</ol>
+<p class="has-line-data" data-line-start="171" data-line-end="172">Write a test driver that triggers each validation rule and demonstrates structured <code>try/catch</code> error handling.</p>
+<h4 class="code-line has-line-data" data-line-start="173" data-line-end="174"><a id="Complete_Working_Solution_Programcs_173"></a>Complete Working Solution (<code>Program.cs</code>)</h4>
+<pre><code class="has-line-data language-csharp" data-line-start="175" data-line-end="242"><span class="hljs-meta">#nullable enable</span>
+
+<span class="hljs-keyword">public</span> <span class="hljs-keyword">static</span> <span class="hljs-keyword">class</span> <span class="hljs-title">TaskGuard</span>
+{
+    <span class="hljs-function"><span class="hljs-keyword">public</span> <span class="hljs-keyword">static</span> <span class="hljs-keyword">void</span> <span class="hljs-title">ValidateTask</span>(<span class="hljs-params">TaskItem? task</span>)</span>
+    {
+        <span class="hljs-comment">// Guard Clause 1: Null Object Check</span>
+        <span class="hljs-keyword">if</span> (task == <span class="hljs-literal">null</span>)
+        {
+            <span class="hljs-keyword">throw</span> <span class="hljs-keyword">new</span> ArgumentNullException(<span class="hljs-keyword">nameof</span>(task), <span class="hljs-string">&quot;Task payload cannot be null.&quot;</span>);
+        }
+
+        <span class="hljs-comment">// Guard Clause 2: Title Required &amp; Non-Empty</span>
+        <span class="hljs-keyword">if</span> (<span class="hljs-built_in">string</span>.IsNullOrWhiteSpace(task.Title))
+        {
+            <span class="hljs-keyword">throw</span> <span class="hljs-keyword">new</span> ArgumentException(<span class="hljs-string">&quot;Task Title is required and cannot be whitespace.&quot;</span>, <span class="hljs-keyword">nameof</span>(task.Title));
+        }
+
+        <span class="hljs-keyword">if</span> (task.Title.Trim().Length &lt; <span class="hljs-number">3</span>)
+        {
+            <span class="hljs-keyword">throw</span> <span class="hljs-keyword">new</span> ArgumentException(<span class="hljs-string">&quot;Task Title must be at least 3 characters long.&quot;</span>, <span class="hljs-keyword">nameof</span>(task.Title));
+        }
+
+        <span class="hljs-comment">// Guard Clause 3: DueDate Range Validation</span>
+        <span class="hljs-keyword">if</span> (task.DueDate &gt; DateTime.UtcNow.AddYears(<span class="hljs-number">10</span>))
+        {
+            <span class="hljs-keyword">throw</span> <span class="hljs-keyword">new</span> ArgumentOutOfRangeException(<span class="hljs-keyword">nameof</span>(task.DueDate), <span class="hljs-string">&quot;Due date cannot exceed 10 years into the future.&quot;</span>);
+        }
+    }
+}
+
+<span class="hljs-keyword">class</span> <span class="hljs-title">Program</span>
+{
+    <span class="hljs-function"><span class="hljs-keyword">static</span> <span class="hljs-keyword">void</span> <span class="hljs-title">Main</span>()</span>
+    {
+        <span class="hljs-keyword">var</span> testCases = <span class="hljs-keyword">new</span> List&lt;TaskItem?&gt;
+        {
+            <span class="hljs-literal">null</span>,                                                            <span class="hljs-comment">// Case 1: Null object</span>
+            <span class="hljs-keyword">new</span> TaskItem { Id = <span class="hljs-number">1</span>, Title = <span class="hljs-string">&quot;  &quot;</span> },                          <span class="hljs-comment">// Case 2: Blank title</span>
+            <span class="hljs-keyword">new</span> TaskItem { Id = <span class="hljs-number">2</span>, Title = <span class="hljs-string">&quot;OK&quot;</span>, DueDate = DateTime.UtcNow.AddYears(<span class="hljs-number">15</span>) }, <span class="hljs-comment">// Case 3: Due date too far</span>
+            <span class="hljs-keyword">new</span> TaskItem { Id = <span class="hljs-number">3</span>, Title = <span class="hljs-string">&quot;Valid Production Task&quot;</span> }         <span class="hljs-comment">// Case 4: Valid task</span>
+        };
+
+        <span class="hljs-keyword">foreach</span> (<span class="hljs-keyword">var</span> task <span class="hljs-keyword">in</span> testCases)
+        {
+            <span class="hljs-keyword">try</span>
+            {
+                Console.Write(<span class="hljs-string">$&quot;Testing Task [<span class="hljs-subst">{(task != <span class="hljs-literal">null</span> ? task.Title : <span class="hljs-string">&quot;null&quot;</span>)}</span>] -&gt; &quot;</span>);
+                TaskGuard.ValidateTask(task);
+                Console.WriteLine(<span class="hljs-string">&quot;PASSED (Valid!)&quot;</span>);
+            }
+            <span class="hljs-keyword">catch</span> (ArgumentNullException ex)
+            {
+                Console.WriteLine(<span class="hljs-string">$&quot;REJECTED [Null Error]: <span class="hljs-subst">{ex.Message}</span>&quot;</span>);
+            }
+            <span class="hljs-keyword">catch</span> (ArgumentOutOfRangeException ex)
+            {
+                Console.WriteLine(<span class="hljs-string">$&quot;REJECTED [Range Error]: <span class="hljs-subst">{ex.Message}</span>&quot;</span>);
+            }
+            <span class="hljs-keyword">catch</span> (ArgumentException ex)
+            {
+                Console.WriteLine(<span class="hljs-string">$&quot;REJECTED [Validation Error]: <span class="hljs-subst">{ex.Message}</span>&quot;</span>);
+            }
+        }
+    }
+}
+</code></pre>
+<h4 class="code-line has-line-data" data-line-start="243" data-line-end="244"><a id="Expected_Terminal_Output_243"></a>Expected Terminal Output</h4>
+<pre><code class="has-line-data language-text" data-line-start="245" data-line-end="250">Testing Task [null] -&gt; REJECTED [Null Error]: Task payload cannot be null. (Parameter &#x27;task&#x27;)
+Testing Task [  ] -&gt; REJECTED [Validation Error]: Task Title is required and cannot be whitespace. (Parameter &#x27;Title&#x27;)
+Testing Task [OK] -&gt; REJECTED [Range Error]: Due date cannot exceed 10 years into the future. (Parameter &#x27;DueDate&#x27;)
+Testing Task [Valid Production Task] -&gt; PASSED (Valid!)
+</code></pre>
+
+</body>
+</html>

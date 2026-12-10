@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Untitled Document.md</title>
+  <style>
+  @import url("https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.9.0-alpha2/katex.min.css");
+
+  body {
+    font-family: Georgia, Cambria, serif;
+    font-size: 14px;
+    line-height: 1.7;
+    color: #373D49;
+    max-width: 800px;
+    margin: 0 auto;
+    padding: 2rem;
+  }
+  h1, h2, h3, h4, h5, h6 {
+    font-family: "Source Sans Pro", "Helvetica Neue", Helvetica, Arial, sans-serif;
+    font-weight: 600;
+    margin-top: 1.5em;
+    margin-bottom: 0.5em;
+  }
+  h1 { font-size: 2em; }
+  h2 { font-size: 1.5em; }
+  h3 { font-size: 1.25em; }
+  a { color: #35D7BB; text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  code {
+    font-family: "Ubuntu Mono", Monaco, monospace;
+    background: #F5F7FA;
+    padding: 0.2em 0.4em;
+    border-radius: 3px;
+  }
+  pre {
+    background: #F5F7FA;
+    padding: 1em;
+    border-radius: 3px;
+    overflow-x: auto;
+  }
+  .hljs {
+    display: block;
+    overflow-x: auto;
+    padding: 0;
+    color: #333;
+  }
+  pre code { background: none; padding: 0; }
+  blockquote {
+    border-left: 3px solid #A0AABF;
+    padding-left: 1em;
+    margin-left: 0;
+    font-style: italic;
+    color: #666;
+  }
+  table {
+    border-collapse: collapse;
+    width: 100%;
+  }
+  th, td {
+    border: 1px solid #E8E8E8;
+    padding: 0.5em;
+    text-align: left;
+  }
+  th {
+    background: #F5F7FA;
+    font-weight: 600;
+  }
+  #preview .table {
+    width: auto;
+  }
+  img {
+    max-width: 100%;
+    height: auto;
+  }
+  .katex-display {
+    overflow-x: auto;
+    overflow-y: hidden;
+  }
+</style>
+</head>
+<body id="preview">
+<h1 class="code-line has-line-data" data-line-start="0" data-line-end="1"><a id="Session_16_Practical_Exercises_Solutions_0"></a>Session 16: Practical Exercises &amp; Solutions</h1>
+<h2 class="code-line has-line-data" data-line-start="1" data-line-end="2"><a id="Exception_Handling_Logging_Production_Readiness_Fresher_Beginner_Guide_1"></a>Exception Handling, Logging &amp; Production Readiness (Fresher / Beginner Guide)</h2>
+<hr>
+<h3 class="code-line has-line-data" data-line-start="5" data-line-end="6"><a id="Overview_Learning_Goals_5"></a>Overview &amp; Learning Goals</h3>
+<p class="has-line-data" data-line-start="6" data-line-end="7">In this session, you learned why APIs must <strong>never leak raw stack traces or internal server error messages</strong> to client applications. You will implement centralized global error handling using modern <strong>.NET 8 <code>IExceptionHandler</code></strong>, standardize responses using the <strong>RFC 7807 <code>ProblemDetails</code></strong> specification, and incorporate <strong>Structured Logging</strong> with <code>ILogger&lt;T&gt;</code> and Correlation IDs.</p>
+<p class="has-line-data" data-line-start="8" data-line-end="9">By completing these exercises, you will:</p>
+<ol>
+<li class="has-line-data" data-line-start="9" data-line-end="10">Define custom business exception classes (<code>NotFoundException</code>, <code>TaskValidationException</code>).</li>
+<li class="has-line-data" data-line-start="10" data-line-end="11">Build a modern .NET 8 <code>GlobalExceptionHandler</code> implementing <code>IExceptionHandler</code>.</li>
+<li class="has-line-data" data-line-start="11" data-line-end="12">Generate compliant RFC 7807 <code>ProblemDetails</code> JSON payloads for <code>400</code>, <code>404</code>, and <code>500</code> status codes.</li>
+<li class="has-line-data" data-line-start="12" data-line-end="14">Log structured contextual data with correlation/trace IDs.</li>
+</ol>
+<hr>
+<h3 class="code-line has-line-data" data-line-start="16" data-line-end="17"><a id="Why_RFC_7807_ProblemDetails_Matters_16"></a>Why RFC 7807 ProblemDetails Matters</h3>
+<p class="has-line-data" data-line-start="17" data-line-end="18">Without standard error handling, different endpoints return inconsistent errors:</p>
+<ul>
+<li class="has-line-data" data-line-start="18" data-line-end="19">Endpoint A: <code>{ &quot;error&quot;: &quot;Task not found&quot; }</code></li>
+<li class="has-line-data" data-line-start="19" data-line-end="20">Endpoint B: <code>{ &quot;message&quot;: &quot;Record missing&quot; }</code></li>
+<li class="has-line-data" data-line-start="20" data-line-end="22">Endpoint C: A 500 HTML raw stack trace!</li>
+</ul>
+<p class="has-line-data" data-line-start="22" data-line-end="23">With <strong>RFC 7807</strong>, every error looks predictable to frontend clients:</p>
+<pre><code class="has-line-data language-json" data-line-start="24" data-line-end="33"><span class="hljs-punctuation">{</span>
+  <span class="hljs-attr">&quot;type&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;https://tools.ietf.org/html/rfc7231#section-6.5.4&quot;</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;title&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;Resource Not Found&quot;</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;status&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">404</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;detail&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;Task with ID 42 was not found.&quot;</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;instance&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;/api/tasks/42&quot;</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;traceId&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;0HN0K9V2L3B1:00000001&quot;</span>
+<span class="hljs-punctuation">}</span>
+</code></pre>
+<hr>
+<h3 class="code-line has-line-data" data-line-start="36" data-line-end="37"><a id="Exercise_1_Domain_Exception_Hierarchy_36"></a>Exercise 1: Domain Exception Hierarchy</h3>
+<h4 class="code-line has-line-data" data-line-start="38" data-line-end="39"><a id="RealWorld_Scenario_38"></a>Real-World Scenario</h4>
+<p class="has-line-data" data-line-start="39" data-line-end="40">Instead of throwing generic <code>System.Exception</code>, we create explicit domain exceptions that indicate what went wrong.</p>
+<h4 class="code-line has-line-data" data-line-start="41" data-line-end="42"><a id="Complete_Working_Solution_ExceptionsDomainExceptionscs_41"></a>Complete Working Solution (<code>Exceptions/DomainExceptions.cs</code>)</h4>
+<pre><code class="has-line-data language-csharp" data-line-start="44" data-line-end="73"><span class="hljs-keyword">namespace</span> <span class="hljs-title">TaskMaster.Exceptions</span>;
+
+<span class="hljs-comment">// Base domain exception</span>
+<span class="hljs-keyword">public</span> <span class="hljs-keyword">abstract</span> <span class="hljs-keyword">class</span> <span class="hljs-title">TaskAppException</span> : <span class="hljs-title">Exception</span>
+{
+    <span class="hljs-function"><span class="hljs-keyword">protected</span> <span class="hljs-title">TaskAppException</span>(<span class="hljs-params"><span class="hljs-built_in">string</span> message</span>) : <span class="hljs-title">base</span>(<span class="hljs-params">message</span>)</span> { }
+}
+
+<span class="hljs-comment">// Thrown when an entity cannot be found (maps to HTTP 404)</span>
+<span class="hljs-keyword">public</span> <span class="hljs-keyword">class</span> <span class="hljs-title">NotFoundException</span> : <span class="hljs-title">TaskAppException</span>
+{
+    <span class="hljs-function"><span class="hljs-keyword">public</span> <span class="hljs-title">NotFoundException</span>(<span class="hljs-params"><span class="hljs-built_in">string</span> resourceName, <span class="hljs-built_in">object</span> key</span>)
+        : <span class="hljs-title">base</span>(<span class="hljs-params"><span class="hljs-string">$&quot;<span class="hljs-subst">{resourceName}</span> with key &#x27;<span class="hljs-subst">{key}</span>&#x27; was not found.&quot;</span></span>)</span>
+    {
+    }
+}
+
+<span class="hljs-comment">// Thrown when business rules fail (maps to HTTP 400)</span>
+<span class="hljs-keyword">public</span> <span class="hljs-keyword">class</span> <span class="hljs-title">TaskValidationException</span> : <span class="hljs-title">TaskAppException</span>
+{
+    <span class="hljs-keyword">public</span> IDictionary&lt;<span class="hljs-built_in">string</span>, <span class="hljs-built_in">string</span>[]&gt; Errors { <span class="hljs-keyword">get</span>; }
+
+    <span class="hljs-function"><span class="hljs-keyword">public</span> <span class="hljs-title">TaskValidationException</span>(<span class="hljs-params">IDictionary&lt;<span class="hljs-built_in">string</span>, <span class="hljs-built_in">string</span>[]&gt; errors</span>)
+        : <span class="hljs-title">base</span>(<span class="hljs-params"><span class="hljs-string">&quot;One or more validation failures have occurred.&quot;</span></span>)</span>
+    {
+        Errors = errors;
+    }
+}
+</code></pre>
+<hr>
+<h3 class="code-line has-line-data" data-line-start="76" data-line-end="77"><a id="Exercise_2_NET_8_Global_IExceptionHandler_76"></a>Exercise 2: .NET 8 Global <code>IExceptionHandler</code></h3>
+<h4 class="code-line has-line-data" data-line-start="78" data-line-end="79"><a id="RealWorld_Scenario_78"></a>Real-World Scenario</h4>
+<p class="has-line-data" data-line-start="79" data-line-end="80">In .NET 8, <a href="http://ASP.NET">ASP.NET</a> Core introduced the <code>IExceptionHandler</code> interface, which is cleaner and more performant than writing custom middleware boilerplate.</p>
+<h4 class="code-line has-line-data" data-line-start="81" data-line-end="82"><a id="Complete_Working_Solution_MiddlewareGlobalExceptionHandlercs_81"></a>Complete Working Solution (<code>Middleware/GlobalExceptionHandler.cs</code>)</h4>
+<pre><code class="has-line-data language-csharp" data-line-start="84" data-line-end="167"><span class="hljs-keyword">using</span> System.Diagnostics;
+<span class="hljs-keyword">using</span> Microsoft.AspNetCore.Diagnostics;
+<span class="hljs-keyword">using</span> Microsoft.AspNetCore.Mvc;
+<span class="hljs-keyword">using</span> TaskMaster.Exceptions;
+
+<span class="hljs-keyword">namespace</span> <span class="hljs-title">TaskMaster.Middleware</span>;
+
+<span class="hljs-keyword">public</span> <span class="hljs-keyword">class</span> <span class="hljs-title">GlobalExceptionHandler</span> : <span class="hljs-title">IExceptionHandler</span>
+{
+    <span class="hljs-keyword">private</span> <span class="hljs-keyword">readonly</span> ILogger&lt;GlobalExceptionHandler&gt; _logger;
+
+    <span class="hljs-function"><span class="hljs-keyword">public</span> <span class="hljs-title">GlobalExceptionHandler</span>(<span class="hljs-params">ILogger&lt;GlobalExceptionHandler&gt; logger</span>)</span>
+    {
+        _logger = logger;
+    }
+
+    <span class="hljs-function"><span class="hljs-keyword">public</span> <span class="hljs-keyword">async</span> ValueTask&lt;<span class="hljs-built_in">bool</span>&gt; <span class="hljs-title">TryHandleAsync</span>(<span class="hljs-params">
+        HttpContext httpContext,
+        Exception exception,
+        CancellationToken cancellationToken</span>)</span>
+    {
+        <span class="hljs-comment">// 1. Capture TraceId for correlation</span>
+        <span class="hljs-keyword">var</span> traceId = Activity.Current?.Id ?? httpContext.TraceIdentifier;
+
+        <span class="hljs-comment">// 2. Map exception types to HTTP status codes and friendly titles</span>
+        <span class="hljs-keyword">var</span> (statusCode, title, detail) = exception <span class="hljs-keyword">switch</span>
+        {
+            NotFoundException notFound =&gt; (
+                StatusCodes.Status404NotFound,
+                <span class="hljs-string">&quot;Resource Not Found&quot;</span>,
+                notFound.Message
+            ),
+            TaskValidationException validation =&gt; (
+                StatusCodes.Status400BadRequest,
+                <span class="hljs-string">&quot;Validation Error&quot;</span>,
+                validation.Message
+            ),
+            _ =&gt; (
+                StatusCodes.Status500InternalServerError,
+                <span class="hljs-string">&quot;An unexpected internal error occurred&quot;</span>,
+                <span class="hljs-string">&quot;Please contact support with the trace ID.&quot;</span>
+            )
+        };
+
+        <span class="hljs-comment">// 3. Log the error (log full stack trace only for 500 errors)</span>
+        <span class="hljs-keyword">if</span> (statusCode == StatusCodes.Status500InternalServerError)
+        {
+            _logger.LogError(exception, <span class="hljs-string">&quot;Unhandled Exception: {Title} [TraceId: {TraceId}]&quot;</span>, title, traceId);
+        }
+        <span class="hljs-keyword">else</span>
+        {
+            _logger.LogWarning(<span class="hljs-string">&quot;Handled Domain Exception: {Title} [TraceId: {TraceId}]: {Message}&quot;</span>, title, traceId, detail);
+        }
+
+        <span class="hljs-comment">// 4. Construct RFC 7807 ProblemDetails payload</span>
+        <span class="hljs-keyword">var</span> problemDetails = <span class="hljs-keyword">new</span> ProblemDetails
+        {
+            Status = statusCode,
+            Title = title,
+            Detail = detail,
+            Instance = httpContext.Request.Path,
+            Type = <span class="hljs-string">$&quot;https://httpstatuses.com/<span class="hljs-subst">{statusCode}</span>&quot;</span>
+        };
+
+        <span class="hljs-comment">// Include traceId for distributed diagnostics</span>
+        problemDetails.Extensions[<span class="hljs-string">&quot;traceId&quot;</span>] = traceId;
+
+        <span class="hljs-comment">// If validation errors exist, include them in the extensions dictionary</span>
+        <span class="hljs-keyword">if</span> (exception <span class="hljs-keyword">is</span> TaskValidationException valEx)
+        {
+            problemDetails.Extensions[<span class="hljs-string">&quot;errors&quot;</span>] = valEx.Errors;
+        }
+
+        <span class="hljs-comment">// 5. Send HTTP response</span>
+        httpContext.Response.StatusCode = statusCode;
+        httpContext.Response.ContentType = <span class="hljs-string">&quot;application/problem+json&quot;</span>;
+
+        <span class="hljs-keyword">await</span> httpContext.Response.WriteAsJsonAsync(problemDetails, cancellationToken);
+
+        <span class="hljs-keyword">return</span> <span class="hljs-literal">true</span>; <span class="hljs-comment">// Return true indicating exception was handled successfully</span>
+    }
+}
+</code></pre>
+<hr>
+<h3 class="code-line has-line-data" data-line-start="170" data-line-end="171"><a id="Exercise_3_Wiring_Global_Exception_Handler_Structured_Logging_in_Programcs_170"></a>Exercise 3: Wiring Global Exception Handler &amp; Structured Logging in <code>Program.cs</code></h3>
+<h4 class="code-line has-line-data" data-line-start="172" data-line-end="173"><a id="Complete_Working_Solution_Programcs_172"></a>Complete Working Solution (<code>Program.cs</code>)</h4>
+<pre><code class="has-line-data language-csharp" data-line-start="175" data-line-end="207"><span class="hljs-keyword">using</span> TaskMaster.Middleware;
+
+<span class="hljs-keyword">var</span> builder = WebApplication.CreateBuilder(<span class="hljs-keyword">args</span>);
+
+<span class="hljs-comment">// 1. Register Problem Details service</span>
+builder.Services.AddProblemDetails();
+
+<span class="hljs-comment">// 2. Register modern .NET 8 Exception Handler</span>
+builder.Services.AddExceptionHandler&lt;GlobalExceptionHandler&gt;();
+
+builder.Services.AddControllers();
+builder.Services.AddEndpointsApiExplorer();
+builder.Services.AddSwaggerGen();
+
+<span class="hljs-keyword">var</span> app = builder.Build();
+
+<span class="hljs-comment">// 3. Add Exception Handler Middleware at top of the pipeline!</span>
+app.UseExceptionHandler();
+
+<span class="hljs-comment">// 4. Trace Identifier Header Middleware (Helps frontends display support tickets)</span>
+app.Use(<span class="hljs-keyword">async</span> (context, next) =&gt;
+{
+    context.Response.Headers[<span class="hljs-string">&quot;X-Correlation-ID&quot;</span>] = context.TraceIdentifier;
+    <span class="hljs-keyword">await</span> next();
+});
+
+app.UseHttpsRedirection();
+app.UseAuthorization();
+app.MapControllers();
+
+app.Run();
+</code></pre>
+<h4 class="code-line has-line-data" data-line-start="208" data-line-end="209"><a id="Structured_Logging_Example_in_TaskServicecs_208"></a>Structured Logging Example in <code>TaskService.cs</code></h4>
+<pre><code class="has-line-data language-csharp" data-line-start="210" data-line-end="230"><span class="hljs-function"><span class="hljs-keyword">public</span> <span class="hljs-keyword">async</span> Task&lt;TaskResponseDto&gt; <span class="hljs-title">CreateTaskAsync</span>(<span class="hljs-params">TaskCreateDto dto, CancellationToken ct</span>)</span>
+{
+    <span class="hljs-comment">// Structured logging with named placeholders (NOT string interpolation!)</span>
+    _logger.LogInformation(
+        <span class="hljs-string">&quot;Creating new task {TaskTitle} for User {UserId} with Priority {Priority}&quot;</span>,
+        dto.Title, dto.UserId, dto.Priority);
+
+    <span class="hljs-comment">// Business rule validation:</span>
+    <span class="hljs-keyword">if</span> (dto.DueDate &lt; DateTime.UtcNow)
+    {
+        <span class="hljs-keyword">throw</span> <span class="hljs-keyword">new</span> TaskValidationException(<span class="hljs-keyword">new</span> Dictionary&lt;<span class="hljs-built_in">string</span>, <span class="hljs-built_in">string</span>[]&gt;
+        {
+            [<span class="hljs-string">&quot;DueDate&quot;</span>] = <span class="hljs-keyword">new</span>[] { <span class="hljs-string">&quot;Due date must be in the future.&quot;</span> }
+        });
+    }
+
+    <span class="hljs-keyword">var</span> created = <span class="hljs-keyword">await</span> _repository.CreateAsync(entity, ct);
+    <span class="hljs-keyword">return</span> MapToDto(created);
+}
+</code></pre>
+<hr>
+<h3 class="code-line has-line-data" data-line-start="233" data-line-end="234"><a id="LinebyLine_Beginner_Explanation_233"></a>Line-by-Line Beginner Explanation</h3>
+<ul>
+<li class="has-line-data" data-line-start="234" data-line-end="235"><strong><code>IExceptionHandler</code></strong>: A new feature in .NET 8 that replaces old try-catch middleware. When any unhandled exception bubbles up from controllers or services, <a href="http://ASP.NET">ASP.NET</a> Core invokes <code>TryHandleAsync</code>.</li>
+<li class="has-line-data" data-line-start="235" data-line-end="236"><strong><code>Activity.Current?.Id ?? httpContext.TraceIdentifier</code></strong>: Generates a unique tracking token for each HTTP request. If an error occurs, the user sees <code>traceId: 0HN...</code>. They can give this ID to tech support, who can find the exact error in server log files.</li>
+<li class="has-line-data" data-line-start="236" data-line-end="240"><strong><code>Structured Logging vs String Interpolation</code></strong>:
+<ul>
+<li class="has-line-data" data-line-start="237" data-line-end="238"><em>Bad</em>: <code>_logger.LogInformation($&quot;Created task {dto.Title}&quot;);</code> <eq><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>→</mo></mrow><annotation encoding="application/x-tex">\rightarrow</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.3669em;"></span><span class="mrel">→</span></span></span></span></eq> Plain string, impossible for logging tools (Elasticsearch/Datadog) to query or index.</li>
+<li class="has-line-data" data-line-start="238" data-line-end="240"><em>Good</em>: <code>_logger.LogInformation(&quot;Created task {TaskTitle}&quot;, dto.Title);</code> <eq><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>→</mo></mrow><annotation encoding="application/x-tex">\rightarrow</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.3669em;"></span><span class="mrel">→</span></span></span></span></eq> Creates queryable JSON fields in log analyzers.</li>
+</ul>
+</li>
+</ul>
+<hr>
+<h3 class="code-line has-line-data" data-line-start="242" data-line-end="243"><a id="Common_Beginner_Mistakes_Pro_Tips_242"></a>Common Beginner Mistakes &amp; Pro Tips</h3>
+<blockquote>
+<p class="has-line-data" data-line-start="244" data-line-end="247">[!WARNING]<br>
+<strong>Never send <code>exception.StackTrace</code> to clients in Production!</strong><br>
+Leaking stack traces reveals file paths, third-party libraries, and internal database structures to potential hackers. Only return safe <code>ProblemDetails</code> messages in production!</p>
+</blockquote>
+<blockquote>
+<p class="has-line-data" data-line-start="248" data-line-end="250">[!IMPORTANT]<br>
+<strong>Order matters</strong>: <code>app.UseExceptionHandler()</code> must be placed at the very top of <code>Program.cs</code> before any other routing or controller execution middleware.</p>
+</blockquote>
+<blockquote>
+<p class="has-line-data" data-line-start="251" data-line-end="253">[!TIP]<br>
+<strong>Always use <code>application/problem+json</code></strong>: This is the official MIME content-type mandated by RFC 7807 for REST error responses.</p>
+</blockquote>
+
+</body>
+</html>

@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Untitled Document.md</title>
+  <style>
+  @import url("https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.9.0-alpha2/katex.min.css");
+
+  body {
+    font-family: Georgia, Cambria, serif;
+    font-size: 14px;
+    line-height: 1.7;
+    color: #373D49;
+    max-width: 800px;
+    margin: 0 auto;
+    padding: 2rem;
+  }
+  h1, h2, h3, h4, h5, h6 {
+    font-family: "Source Sans Pro", "Helvetica Neue", Helvetica, Arial, sans-serif;
+    font-weight: 600;
+    margin-top: 1.5em;
+    margin-bottom: 0.5em;
+  }
+  h1 { font-size: 2em; }
+  h2 { font-size: 1.5em; }
+  h3 { font-size: 1.25em; }
+  a { color: #35D7BB; text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  code {
+    font-family: "Ubuntu Mono", Monaco, monospace;
+    background: #F5F7FA;
+    padding: 0.2em 0.4em;
+    border-radius: 3px;
+  }
+  pre {
+    background: #F5F7FA;
+    padding: 1em;
+    border-radius: 3px;
+    overflow-x: auto;
+  }
+  .hljs {
+    display: block;
+    overflow-x: auto;
+    padding: 0;
+    color: #333;
+  }
+  pre code { background: none; padding: 0; }
+  blockquote {
+    border-left: 3px solid #A0AABF;
+    padding-left: 1em;
+    margin-left: 0;
+    font-style: italic;
+    color: #666;
+  }
+  table {
+    border-collapse: collapse;
+    width: 100%;
+  }
+  th, td {
+    border: 1px solid #E8E8E8;
+    padding: 0.5em;
+    text-align: left;
+  }
+  th {
+    background: #F5F7FA;
+    font-weight: 600;
+  }
+  #preview .table {
+    width: auto;
+  }
+  img {
+    max-width: 100%;
+    height: auto;
+  }
+  .katex-display {
+    overflow-x: auto;
+    overflow-y: hidden;
+  }
+</style>
+</head>
+<body id="preview">
+<h1 class="code-line has-line-data" data-line-start="0" data-line-end="1"><a id="Session_11_Practical_Exercises_Solutions_0"></a>Session 11: Practical Exercises &amp; Solutions</h1>
+<h2 class="code-line has-line-data" data-line-start="1" data-line-end="2"><a id="EF_Core_Relationships_LINQ_Performance_Fresher_Beginner_Guide_1"></a>EF Core Relationships, LINQ &amp; Performance (Fresher / Beginner Guide)</h2>
+<hr>
+<h3 class="code-line has-line-data" data-line-start="5" data-line-end="6"><a id="Overview_Learning_Goals_5"></a>Overview &amp; Learning Goals</h3>
+<p class="has-line-data" data-line-start="6" data-line-end="7">In this session, you learned how to configure relationships cleanly using the <strong>Fluent API</strong>, understand the difference between <strong>Eager Loading</strong> and <strong>Projections</strong>, prevent the notorious <strong>N+1 Query Problem</strong>, and optimize database reads using <code>.AsNoTracking()</code> and server-side pagination with <code>.Skip().Take()</code>.</p>
+<p class="has-line-data" data-line-start="8" data-line-end="9">By completing these exercises, you will:</p>
+<ol>
+<li class="has-line-data" data-line-start="9" data-line-end="10">Configure a One-to-Many relationship between <code>Category</code> and <code>TaskItem</code> using <code>IEntityTypeConfiguration&lt;T&gt;</code>.</li>
+<li class="has-line-data" data-line-start="10" data-line-end="11">Write queries comparing Eager Loading (<code>.Include()</code>) against high-performance Projections (<code>.Select()</code>).</li>
+<li class="has-line-data" data-line-start="11" data-line-end="12">Implement server-side pagination that generates efficient SQL <code>OFFSET ... FETCH</code> queries.</li>
+<li class="has-line-data" data-line-start="12" data-line-end="14">Eliminate memory tracking overhead using <code>.AsNoTracking()</code>.</li>
+</ol>
+<hr>
+<h3 class="code-line has-line-data" data-line-start="16" data-line-end="17"><a id="Exercise_1_Fluent_API_OnetoMany_Configuration_16"></a>Exercise 1: Fluent API One-to-Many Configuration</h3>
+<h4 class="code-line has-line-data" data-line-start="18" data-line-end="19"><a id="RealWorld_Scenario_18"></a>Real-World Scenario</h4>
+<p class="has-line-data" data-line-start="19" data-line-end="20">In TaskMaster, tasks are organized by category (e.g., “Development”, “Bug Fix”, “DevOps”).</p>
+<ul>
+<li class="has-line-data" data-line-start="20" data-line-end="21">One Category can contain many tasks (<code>1 -&gt; N</code>).</li>
+<li class="has-line-data" data-line-start="21" data-line-end="22">Each Task belongs to exactly one Category.</li>
+<li class="has-line-data" data-line-start="22" data-line-end="24">Deleting a Category that still contains tasks must be blocked (<code>DeleteBehavior.Restrict</code>) to avoid accidental data loss.</li>
+</ul>
+<h4 class="code-line has-line-data" data-line-start="24" data-line-end="25"><a id="StepbyStep_Instructions_24"></a>Step-by-Step Instructions</h4>
+<ol>
+<li class="has-line-data" data-line-start="25" data-line-end="26">Create <code>Category.cs</code> in the <code>Entities</code> folder.</li>
+<li class="has-line-data" data-line-start="26" data-line-end="27">Update <code>TaskItem.cs</code> to include <code>CategoryId</code> foreign key and <code>Category</code> navigation property.</li>
+<li class="has-line-data" data-line-start="27" data-line-end="29">Create <code>Configurations/TaskItemConfiguration.cs</code> implementing <code>IEntityTypeConfiguration&lt;TaskItem&gt;</code>.</li>
+</ol>
+<h4 class="code-line has-line-data" data-line-start="29" data-line-end="30"><a id="Complete_Working_Solution_29"></a>Complete Working Solution</h4>
+<h5 class="code-line has-line-data" data-line-start="31" data-line-end="32"><a id="EntitiesCategorycs_31"></a><code>Entities/Category.cs</code></h5>
+<pre><code class="has-line-data language-csharp" data-line-start="33" data-line-end="45"><span class="hljs-keyword">namespace</span> <span class="hljs-title">TaskMaster.Entities</span>;
+
+<span class="hljs-keyword">public</span> <span class="hljs-keyword">class</span> <span class="hljs-title">Category</span>
+{
+    <span class="hljs-keyword">public</span> <span class="hljs-built_in">int</span> Id { <span class="hljs-keyword">get</span>; <span class="hljs-keyword">set</span>; }
+    <span class="hljs-keyword">public</span> <span class="hljs-built_in">string</span> Name { <span class="hljs-keyword">get</span>; <span class="hljs-keyword">set</span>; } = <span class="hljs-built_in">string</span>.Empty;
+    <span class="hljs-keyword">public</span> <span class="hljs-built_in">string</span>? Description { <span class="hljs-keyword">get</span>; <span class="hljs-keyword">set</span>; }
+
+    <span class="hljs-comment">// Navigation property: One category has many tasks</span>
+    <span class="hljs-keyword">public</span> List&lt;TaskItem&gt; Tasks { <span class="hljs-keyword">get</span>; <span class="hljs-keyword">set</span>; } = <span class="hljs-keyword">new</span>();
+}
+</code></pre>
+<h5 class="code-line has-line-data" data-line-start="46" data-line-end="47"><a id="ConfigurationsTaskItemConfigurationcs_46"></a><code>Configurations/TaskItemConfiguration.cs</code></h5>
+<pre><code class="has-line-data language-csharp" data-line-start="48" data-line-end="85"><span class="hljs-keyword">using</span> Microsoft.EntityFrameworkCore;
+<span class="hljs-keyword">using</span> Microsoft.EntityFrameworkCore.Metadata.Builders;
+<span class="hljs-keyword">using</span> TaskMaster.Entities;
+
+<span class="hljs-keyword">namespace</span> <span class="hljs-title">TaskMaster.Configurations</span>;
+
+<span class="hljs-keyword">public</span> <span class="hljs-keyword">class</span> <span class="hljs-title">TaskItemConfiguration</span> : <span class="hljs-title">IEntityTypeConfiguration</span>&lt;<span class="hljs-title">TaskItem</span>&gt;
+{
+    <span class="hljs-function"><span class="hljs-keyword">public</span> <span class="hljs-keyword">void</span> <span class="hljs-title">Configure</span>(<span class="hljs-params">EntityTypeBuilder&lt;TaskItem&gt; builder</span>)</span>
+    {
+        <span class="hljs-comment">// 1. Table name &amp; Primary Key</span>
+        builder.ToTable(<span class="hljs-string">&quot;Tasks&quot;</span>);
+        builder.HasKey(t =&gt; t.Id);
+
+        <span class="hljs-comment">// 2. Column constraints</span>
+        builder.Property(t =&gt; t.Title)
+            .IsRequired()
+            .HasMaxLength(<span class="hljs-number">150</span>);
+
+        builder.Property(t =&gt; t.Description)
+            .HasMaxLength(<span class="hljs-number">500</span>);
+
+        builder.Property(t =&gt; t.Status)
+            .IsRequired()
+            .HasMaxLength(<span class="hljs-number">20</span>);
+
+        <span class="hljs-comment">// 3. One-to-Many Relationship: Category (1) -&gt; Tasks (Many)</span>
+        builder.HasOne(t =&gt; t.Category)
+            .WithMany(c =&gt; c.Tasks)
+            .HasForeignKey(t =&gt; t.CategoryId)
+            .OnDelete(DeleteBehavior.Restrict); <span class="hljs-comment">// Prevent accidental cascading deletes</span>
+
+        <span class="hljs-comment">// 4. Index for frequent search queries</span>
+        builder.HasIndex(t =&gt; t.Status);
+    }
+}
+</code></pre>
+<h5 class="code-line has-line-data" data-line-start="86" data-line-end="87"><a id="Applying_Configurations_in_TaskDbContextcs_86"></a>Applying Configurations in <code>TaskDbContext.cs</code></h5>
+<pre><code class="has-line-data language-csharp" data-line-start="88" data-line-end="96"><span class="hljs-function"><span class="hljs-keyword">protected</span> <span class="hljs-keyword">override</span> <span class="hljs-keyword">void</span> <span class="hljs-title">OnModelCreating</span>(<span class="hljs-params">ModelBuilder modelBuilder</span>)</span>
+{
+    <span class="hljs-keyword">base</span>.OnModelCreating(modelBuilder);
+
+    <span class="hljs-comment">// Automatically discovers and applies all IEntityTypeConfiguration classes in the assembly</span>
+    modelBuilder.ApplyConfigurationsFromAssembly(<span class="hljs-keyword">typeof</span>(TaskDbContext).Assembly);
+}
+</code></pre>
+<hr>
+<h3 class="code-line has-line-data" data-line-start="99" data-line-end="100"><a id="Exercise_2_Eager_Loading_Include_vs_Projections_Select_99"></a>Exercise 2: Eager Loading (<code>Include</code>) vs Projections (<code>Select</code>)</h3>
+<h4 class="code-line has-line-data" data-line-start="101" data-line-end="102"><a id="RealWorld_Scenario_101"></a>Real-World Scenario</h4>
+<p class="has-line-data" data-line-start="102" data-line-end="103">When a client requests task summaries, beginners often make two major performance mistakes:</p>
+<ol>
+<li class="has-line-data" data-line-start="103" data-line-end="104"><strong>The N+1 Query Anti-Pattern</strong>: Iterating over tasks in a <code>foreach</code> loop and issuing a separate database query for each task’s category.</li>
+<li class="has-line-data" data-line-start="104" data-line-end="106"><strong>Over-fetching (<code>SELECT *</code>)</strong>: Loading full entity models with unneeded columns, tracking objects in memory, and mapping afterwards.</li>
+</ol>
+<p class="has-line-data" data-line-start="106" data-line-end="107">Let’s compare the optimal modern patterns:</p>
+<h4 class="code-line has-line-data" data-line-start="108" data-line-end="109"><a id="Complete_Working_Solution_TaskQueryServicecs_108"></a>Complete Working Solution (<code>TaskQueryService.cs</code>)</h4>
+<pre><code class="has-line-data language-csharp" data-line-start="111" data-line-end="156"><span class="hljs-keyword">using</span> Microsoft.EntityFrameworkCore;
+<span class="hljs-keyword">using</span> TaskMaster.Data;
+
+<span class="hljs-keyword">namespace</span> <span class="hljs-title">TaskMaster.Services</span>;
+
+<span class="hljs-comment">// DTO for lightweight response</span>
+<span class="hljs-function"><span class="hljs-keyword">public</span> <span class="hljs-keyword">record</span> <span class="hljs-title">TaskSummaryDto</span>(<span class="hljs-params"><span class="hljs-built_in">int</span> Id, <span class="hljs-built_in">string</span> Title, <span class="hljs-built_in">string</span> Status, <span class="hljs-built_in">string</span> CategoryName</span>)</span>;
+
+<span class="hljs-keyword">public</span> <span class="hljs-keyword">class</span> <span class="hljs-title">TaskQueryService</span>
+{
+    <span class="hljs-keyword">private</span> <span class="hljs-keyword">readonly</span> TaskDbContext _context;
+
+    <span class="hljs-function"><span class="hljs-keyword">public</span> <span class="hljs-title">TaskQueryService</span>(<span class="hljs-params">TaskDbContext context</span>)</span>
+    {
+        _context = context;
+    }
+
+    <span class="hljs-comment">// Approach A: Eager Loading with .Include() and .AsNoTracking()</span>
+    <span class="hljs-comment">// Best when you need the full entity graph for business logic/updates</span>
+    <span class="hljs-keyword">public</span> <span class="hljs-keyword">async</span> Task&lt;List&lt;TaskItem&gt;&gt; GetTasksEagerLoadedAsync(CancellationToken ct)
+    {
+        <span class="hljs-keyword">return</span> <span class="hljs-keyword">await</span> _context.Tasks
+            .AsNoTracking() <span class="hljs-comment">// Disables change tracker: cuts memory by ~50%</span>
+            .Include(t =&gt; t.Category) <span class="hljs-comment">// Single SQL query with LEFT JOIN Categories</span>
+            .Where(t =&gt; t.Status != <span class="hljs-string">&quot;Completed&quot;</span>)
+            .ToListAsync(ct);
+    }
+
+    <span class="hljs-comment">// Approach B: Projection with .Select() (Fastest &amp; Most Memory-Efficient)</span>
+    <span class="hljs-comment">// Best for read-only API endpoints!</span>
+    <span class="hljs-keyword">public</span> <span class="hljs-keyword">async</span> Task&lt;List&lt;TaskSummaryDto&gt;&gt; GetTaskSummariesAsync(CancellationToken ct)
+    {
+        <span class="hljs-keyword">return</span> <span class="hljs-keyword">await</span> _context.Tasks
+            .AsNoTracking()
+            .Where(t =&gt; t.Status != <span class="hljs-string">&quot;Completed&quot;</span>)
+            .Select(t =&gt; <span class="hljs-keyword">new</span> TaskSummaryDto(
+                t.Id,
+                t.Title,
+                t.Status,
+                t.Category != <span class="hljs-literal">null</span> ? t.Category.Name : <span class="hljs-string">&quot;Uncategorized&quot;</span> <span class="hljs-comment">// Evaluated inside SQL</span>
+            ))
+            .ToListAsync(ct);
+    }
+}
+</code></pre>
+<h4 class="code-line has-line-data" data-line-start="157" data-line-end="158"><a id="SQL_Generated_Behind_the_Scenes_157"></a>SQL Generated Behind the Scenes</h4>
+<p class="has-line-data" data-line-start="158" data-line-end="159">Notice how Approach B translates directly to a minimal SQL <code>SELECT</code> statement:</p>
+<pre><code class="has-line-data language-sql" data-line-start="160" data-line-end="167"><span class="hljs-comment">-- Generated by Approach B: Only fetches 4 required columns!</span>
+<span class="hljs-keyword">SELECT</span> [t].[Id], [t].[Title], [t].[Status], 
+       <span class="hljs-built_in">COALESCE</span>([c].[Name], N<span class="hljs-string">&#x27;Uncategorized&#x27;</span>) <span class="hljs-keyword">AS</span> [CategoryName]
+<span class="hljs-keyword">FROM</span> [Tasks] <span class="hljs-keyword">AS</span> [t]
+<span class="hljs-keyword">LEFT</span> <span class="hljs-keyword">JOIN</span> [Categories] <span class="hljs-keyword">AS</span> [c] <span class="hljs-keyword">ON</span> [t].[CategoryId] <span class="hljs-operator">=</span> [c].[Id]
+<span class="hljs-keyword">WHERE</span> [t].[Status] <span class="hljs-operator">&lt;&gt;</span> N<span class="hljs-string">&#x27;Completed&#x27;</span>;
+</code></pre>
+<hr>
+<h3 class="code-line has-line-data" data-line-start="170" data-line-end="171"><a id="Exercise_3_ServerSide_Pagination_with_SkipTake_170"></a>Exercise 3: Server-Side Pagination with <code>.Skip().Take()</code></h3>
+<h4 class="code-line has-line-data" data-line-start="172" data-line-end="173"><a id="RealWorld_Scenario_172"></a>Real-World Scenario</h4>
+<p class="has-line-data" data-line-start="173" data-line-end="174">If your database has 100,000 tasks, returning all of them at once will crash your API server and freeze the user’s browser. Server-side pagination fetches only the specific slice (e.g. Page 2, 10 items per page).</p>
+<h4 class="code-line has-line-data" data-line-start="175" data-line-end="176"><a id="Complete_Working_Solution_PagedResultcs_Query_175"></a>Complete Working Solution (<code>PagedResult.cs</code> &amp; Query)</h4>
+<h5 class="code-line has-line-data" data-line-start="177" data-line-end="178"><a id="ModelsPagedResultcs_177"></a><code>Models/PagedResult.cs</code></h5>
+<pre><code class="has-line-data language-csharp" data-line-start="179" data-line-end="189"><span class="hljs-keyword">namespace</span> <span class="hljs-title">TaskMaster.Models</span>;
+
+<span class="hljs-function"><span class="hljs-keyword">public</span> <span class="hljs-keyword">record</span> <span class="hljs-title">PagedResult</span>&lt;<span class="hljs-title">T</span>&gt;(<span class="hljs-params">
+    IReadOnlyList&lt;T&gt; Items,
+    <span class="hljs-built_in">int</span> PageNumber,
+    <span class="hljs-built_in">int</span> PageSize,
+    <span class="hljs-built_in">int</span> TotalCount,
+    <span class="hljs-built_in">int</span> TotalPages
+</span>)</span>;
+</code></pre>
+<h5 class="code-line has-line-data" data-line-start="190" data-line-end="191"><a id="Pagination_Method_in_TaskQueryServicecs_190"></a>Pagination Method in <code>TaskQueryService.cs</code></h5>
+<pre><code class="has-line-data language-csharp" data-line-start="192" data-line-end="225"><span class="hljs-keyword">public</span> <span class="hljs-keyword">async</span> Task&lt;PagedResult&lt;TaskSummaryDto&gt;&gt; GetPagedTasksAsync(
+    <span class="hljs-built_in">int</span> pageNumber, 
+    <span class="hljs-built_in">int</span> pageSize, 
+    CancellationToken ct)
+{
+    <span class="hljs-comment">// 1. Guard against malicious or invalid inputs</span>
+    <span class="hljs-keyword">var</span> page = Math.Max(<span class="hljs-number">1</span>, pageNumber);
+    <span class="hljs-keyword">var</span> size = Math.Clamp(pageSize, <span class="hljs-number">1</span>, <span class="hljs-number">50</span>); <span class="hljs-comment">// Enforce max 50 items per page</span>
+
+    <span class="hljs-keyword">var</span> query = _context.Tasks
+        .AsNoTracking()
+        .OrderByDescending(t =&gt; t.CreatedAtUtc);
+
+    <span class="hljs-comment">// 2. Count total records matching criteria</span>
+    <span class="hljs-keyword">var</span> totalCount = <span class="hljs-keyword">await</span> query.CountAsync(ct);
+
+    <span class="hljs-comment">// 3. Fetch only the requested page slice using Skip &amp; Take</span>
+    <span class="hljs-keyword">var</span> items = <span class="hljs-keyword">await</span> query
+        .Skip((page - <span class="hljs-number">1</span>) * size)
+        .Take(size)
+        .Select(t =&gt; <span class="hljs-keyword">new</span> TaskSummaryDto(
+            t.Id,
+            t.Title,
+            t.Status,
+            t.Category != <span class="hljs-literal">null</span> ? t.Category.Name : <span class="hljs-string">&quot;Uncategorized&quot;</span>
+        ))
+        .ToListAsync(ct);
+
+    <span class="hljs-keyword">var</span> totalPages = (<span class="hljs-built_in">int</span>)Math.Ceiling(totalCount / (<span class="hljs-built_in">double</span>)size);
+
+    <span class="hljs-keyword">return</span> <span class="hljs-keyword">new</span> PagedResult&lt;TaskSummaryDto&gt;(items, page, size, totalCount, totalPages);
+}
+</code></pre>
+<hr>
+<h3 class="code-line has-line-data" data-line-start="228" data-line-end="229"><a id="LinebyLine_Beginner_Explanation_228"></a>Line-by-Line Beginner Explanation</h3>
+<ul>
+<li class="has-line-data" data-line-start="229" data-line-end="230"><strong><code>builder.ApplyConfigurationsFromAssembly(...)</code></strong>: Instead of cluttering <code>OnModelCreating</code> with hundreds of configuration lines, this scans your project and automatically wires up every class implementing <code>IEntityTypeConfiguration&lt;T&gt;</code>.</li>
+<li class="has-line-data" data-line-start="230" data-line-end="231"><strong><code>DeleteBehavior.Restrict</code></strong>: Prevents a category from being deleted if tasks are still linked to it. SQL Server will reject the delete with a foreign key violation error.</li>
+<li class="has-line-data" data-line-start="231" data-line-end="232"><strong><code>AsNoTracking()</code></strong>: By default, EF Core keeps a copy of every loaded object in memory to detect changes. For <code>GET</code> endpoints where you just read data, <code>.AsNoTracking()</code> skips this snapshotting, speeding up queries and saving RAM.</li>
+<li class="has-line-data" data-line-start="232" data-line-end="236"><strong><code>Skip((page - 1) * size).Take(size)</code></strong>:
+<ul>
+<li class="has-line-data" data-line-start="233" data-line-end="234">For Page 1, Size 10: <code>Skip(0).Take(10)</code> <eq><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>→</mo></mrow><annotation encoding="application/x-tex">\rightarrow</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.3669em;"></span><span class="mrel">→</span></span></span></span></eq> Rows 1 to 10.</li>
+<li class="has-line-data" data-line-start="234" data-line-end="236">For Page 2, Size 10: <code>Skip(10).Take(10)</code> <eq><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>→</mo></mrow><annotation encoding="application/x-tex">\rightarrow</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.3669em;"></span><span class="mrel">→</span></span></span></span></eq> Rows 11 to 20.</li>
+</ul>
+</li>
+</ul>
+<hr>
+<h3 class="code-line has-line-data" data-line-start="238" data-line-end="239"><a id="Common_Beginner_Mistakes_Pro_Tips_238"></a>Common Beginner Mistakes &amp; Pro Tips</h3>
+<blockquote>
+<p class="has-line-data" data-line-start="240" data-line-end="243">[!WARNING]<br>
+<strong>Never paginate in memory using <code>ToList().Skip().Take()</code>!</strong><br>
+Calling <code>.ToList()</code> first forces EF Core to pull <strong>all 100,000 records</strong> from SQL Server across the network into memory before discarding 99,990 of them! Always call <code>.Skip().Take()</code> <strong>before</strong> <code>.ToListAsync()</code>.</p>
+</blockquote>
+<blockquote>
+<p class="has-line-data" data-line-start="244" data-line-end="247">[!IMPORTANT]<br>
+<strong>Always include an <code>OrderBy</code> before <code>.Skip().Take()</code>.</strong><br>
+SQL Server cannot guarantee deterministic paging offsets without an explicit <code>ORDER BY</code> clause. Without it, duplicate records may appear across pages.</p>
+</blockquote>
+<blockquote>
+<p class="has-line-data" data-line-start="248" data-line-end="250">[!TIP]<br>
+<strong>Prefer <code>.Select()</code> projections over <code>.Include()</code> for read-heavy APIs.</strong> Projections generate tighter SQL queries without joining unneeded text or audit columns.</p>
+</blockquote>
+
+</body>
+</html>

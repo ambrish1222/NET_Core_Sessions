@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Untitled Document.md</title>
+  <style>
+  @import url("https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.9.0-alpha2/katex.min.css");
+
+  body {
+    font-family: Georgia, Cambria, serif;
+    font-size: 14px;
+    line-height: 1.7;
+    color: #373D49;
+    max-width: 800px;
+    margin: 0 auto;
+    padding: 2rem;
+  }
+  h1, h2, h3, h4, h5, h6 {
+    font-family: "Source Sans Pro", "Helvetica Neue", Helvetica, Arial, sans-serif;
+    font-weight: 600;
+    margin-top: 1.5em;
+    margin-bottom: 0.5em;
+  }
+  h1 { font-size: 2em; }
+  h2 { font-size: 1.5em; }
+  h3 { font-size: 1.25em; }
+  a { color: #35D7BB; text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  code {
+    font-family: "Ubuntu Mono", Monaco, monospace;
+    background: #F5F7FA;
+    padding: 0.2em 0.4em;
+    border-radius: 3px;
+  }
+  pre {
+    background: #F5F7FA;
+    padding: 1em;
+    border-radius: 3px;
+    overflow-x: auto;
+  }
+  .hljs {
+    display: block;
+    overflow-x: auto;
+    padding: 0;
+    color: #333;
+  }
+  pre code { background: none; padding: 0; }
+  blockquote {
+    border-left: 3px solid #A0AABF;
+    padding-left: 1em;
+    margin-left: 0;
+    font-style: italic;
+    color: #666;
+  }
+  table {
+    border-collapse: collapse;
+    width: 100%;
+  }
+  th, td {
+    border: 1px solid #E8E8E8;
+    padding: 0.5em;
+    text-align: left;
+  }
+  th {
+    background: #F5F7FA;
+    font-weight: 600;
+  }
+  #preview .table {
+    width: auto;
+  }
+  img {
+    max-width: 100%;
+    height: auto;
+  }
+  .katex-display {
+    overflow-x: auto;
+    overflow-y: hidden;
+  }
+</style>
+</head>
+<body id="preview">
+<h1 class="code-line has-line-data" data-line-start="0" data-line-end="1"><a id="Session_15_Practical_Exercises_Solutions_0"></a>Session 15: Practical Exercises &amp; Solutions</h1>
+<h2 class="code-line has-line-data" data-line-start="1" data-line-end="2"><a id="Automated_Unit_Integration_Testing_in_ASPNET_Core_Fresher_Beginner_Guide_1"></a>Automated Unit &amp; Integration Testing in <a href="http://ASP.NET">ASP.NET</a> Core (Fresher / Beginner Guide)</h2>
+<hr>
+<h3 class="code-line has-line-data" data-line-start="5" data-line-end="6"><a id="Overview_Learning_Goals_5"></a>Overview &amp; Learning Goals</h3>
+<p class="has-line-data" data-line-start="6" data-line-end="7">In this session, you learned how to verify that your application behaves correctly and reliably without manual testing. You will master the <strong>Test Pyramid</strong>, write isolated <strong>Unit Tests</strong> for business services using <strong>xUnit</strong> and <strong>Moq</strong>, adhere to the <strong>Arrange-Act-Assert (AAA)</strong> pattern, and write <strong>Integration Tests</strong> using <code>WebApplicationFactory&lt;Program&gt;</code> that simulate real HTTP API requests in memory.</p>
+<p class="has-line-data" data-line-start="8" data-line-end="9">By completing these exercises, you will:</p>
+<ol>
+<li class="has-line-data" data-line-start="9" data-line-end="10">Create a dedicated testing project (<code>TaskMaster.Tests</code>) referencing xUnit and Moq.</li>
+<li class="has-line-data" data-line-start="10" data-line-end="11">Unit test <code>TaskService</code> by mocking out <code>ITaskRepository</code> to isolate business logic.</li>
+<li class="has-line-data" data-line-start="11" data-line-end="12">Test edge cases (success, invalid inputs, not found).</li>
+<li class="has-line-data" data-line-start="12" data-line-end="14">Build in-memory HTTP integration tests using <code>WebApplicationFactory&lt;Program&gt;</code>.</li>
+</ol>
+<hr>
+<h3 class="code-line has-line-data" data-line-start="16" data-line-end="17"><a id="The_Test_Pyramid_16"></a>The Test Pyramid</h3>
+<pre><code class="has-line-data" data-line-start="18" data-line-end="26">          / \
+         /   \       End-to-End Tests (Slowest, Expensive, Full UI)
+        /─────\
+       /       \     Integration Tests (Medium, WebApplicationFactory, In-Memory HTTP)
+      /─────────\
+     /           \   Unit Tests (Fastest, High volume, Isolated with Moq)
+    /─────────────\
+</code></pre>
+<hr>
+<h3 class="code-line has-line-data" data-line-start="29" data-line-end="30"><a id="Exercise_1_Setting_Up_the_Test_Project_Unit_Testing_with_Moq_29"></a>Exercise 1: Setting Up the Test Project &amp; Unit Testing with Moq</h3>
+<h4 class="code-line has-line-data" data-line-start="31" data-line-end="32"><a id="StepbyStep_Setup_31"></a>Step-by-Step Setup</h4>
+<p class="has-line-data" data-line-start="32" data-line-end="33">Run these commands in your solution root:</p>
+<pre><code class="has-line-data language-bash" data-line-start="34" data-line-end="45"><span class="hljs-comment"># Create an xUnit test project</span>
+dotnet new xunit -n TaskMaster.Tests
+
+<span class="hljs-comment"># Add project reference to the main API project</span>
+dotnet add TaskMaster.Tests reference TaskMaster.Api
+
+<span class="hljs-comment"># Add Moq and FluentAssertions packages</span>
+dotnet add TaskMaster.Tests package Moq
+dotnet add TaskMaster.Tests package FluentAssertions
+dotnet add TaskMaster.Tests package Microsoft.AspNetCore.Mvc.Testing
+</code></pre>
+<h4 class="code-line has-line-data" data-line-start="46" data-line-end="47"><a id="RealWorld_Scenario_46"></a>Real-World Scenario</h4>
+<p class="has-line-data" data-line-start="47" data-line-end="48">We want to test <code>TaskService.CreateTaskAsync</code> without touching an actual SQL Server database. We use <strong>Moq</strong> to simulate <code>ITaskRepository.CreateAsync</code>.</p>
+<h4 class="code-line has-line-data" data-line-start="49" data-line-end="50"><a id="Complete_Working_Solution_TaskServiceTestscs_49"></a>Complete Working Solution (<code>TaskServiceTests.cs</code>)</h4>
+<pre><code class="has-line-data language-csharp" data-line-start="52" data-line-end="123"><span class="hljs-keyword">using</span> FluentAssertions;
+<span class="hljs-keyword">using</span> Moq;
+<span class="hljs-keyword">using</span> TaskMaster.DTOs;
+<span class="hljs-keyword">using</span> TaskMaster.Entities;
+<span class="hljs-keyword">using</span> TaskMaster.Repositories;
+<span class="hljs-keyword">using</span> TaskMaster.Services;
+<span class="hljs-keyword">using</span> Xunit;
+
+<span class="hljs-keyword">namespace</span> <span class="hljs-title">TaskMaster.Tests.Unit</span>;
+
+<span class="hljs-keyword">public</span> <span class="hljs-keyword">class</span> <span class="hljs-title">TaskServiceTests</span>
+{
+    <span class="hljs-keyword">private</span> <span class="hljs-keyword">readonly</span> Mock&lt;ITaskRepository&gt; _repositoryMock;
+    <span class="hljs-keyword">private</span> <span class="hljs-keyword">readonly</span> TaskService _sut; <span class="hljs-comment">// SUT = System Under Test</span>
+
+    <span class="hljs-function"><span class="hljs-keyword">public</span> <span class="hljs-title">TaskServiceTests</span>()</span>
+    {
+        <span class="hljs-comment">// 1. Create a mock instance of the repository interface</span>
+        _repositoryMock = <span class="hljs-keyword">new</span> Mock&lt;ITaskRepository&gt;();
+
+        <span class="hljs-comment">// 2. Inject the mock into the service under test</span>
+        _sut = <span class="hljs-keyword">new</span> TaskService(_repositoryMock.Object);
+    }
+
+    [<span class="hljs-meta">Fact</span>]
+    <span class="hljs-function"><span class="hljs-keyword">public</span> <span class="hljs-keyword">async</span> Task <span class="hljs-title">CreateTaskAsync_WithValidData_ReturnsCreatedTaskResponseDto</span>()</span>
+    {
+        <span class="hljs-comment">// ARRANGE (Setup test inputs and mock behavior)</span>
+        <span class="hljs-keyword">var</span> createDto = <span class="hljs-keyword">new</span> TaskCreateDto(
+            Title: <span class="hljs-string">&quot;Build Integration Tests&quot;</span>,
+            Description: <span class="hljs-string">&quot;Automate API verification&quot;</span>,
+            Priority: <span class="hljs-number">1</span>,
+            DueDate: DateTime.UtcNow.AddDays(<span class="hljs-number">7</span>),
+            UserId: <span class="hljs-number">1</span>,
+            CategoryId: <span class="hljs-number">2</span>
+        );
+
+        <span class="hljs-keyword">var</span> createdEntity = <span class="hljs-keyword">new</span> TaskItem
+        {
+            Id = <span class="hljs-number">101</span>,
+            Title = createDto.Title,
+            Description = createDto.Description,
+            Status = <span class="hljs-string">&quot;Pending&quot;</span>,
+            Priority = createDto.Priority,
+            DueDate = createDto.DueDate,
+            UserId = createDto.UserId,
+            CategoryId = createDto.CategoryId,
+            CreatedAtUtc = DateTime.UtcNow
+        };
+
+        <span class="hljs-comment">// When repository CreateAsync is called with ANY TaskItem, return createdEntity</span>
+        _repositoryMock
+            .Setup(r =&gt; r.CreateAsync(It.IsAny&lt;TaskItem&gt;(), It.IsAny&lt;CancellationToken&gt;()))
+            .ReturnsAsync(createdEntity);
+
+        <span class="hljs-comment">// ACT (Execute the method under test)</span>
+        <span class="hljs-keyword">var</span> result = <span class="hljs-keyword">await</span> _sut.CreateTaskAsync(createDto, CancellationToken.None);
+
+        <span class="hljs-comment">// ASSERT (Verify the results using FluentAssertions)</span>
+        result.Should().NotBeNull();
+        result.Id.Should().Be(<span class="hljs-number">101</span>);
+        result.Title.Should().Be(<span class="hljs-string">&quot;Build Integration Tests&quot;</span>);
+        result.Status.Should().Be(<span class="hljs-string">&quot;Pending&quot;</span>);
+
+        <span class="hljs-comment">// Verify that the repository&#x27;s CreateAsync method was called exactly ONCE</span>
+        _repositoryMock.Verify(
+            r =&gt; r.CreateAsync(It.IsAny&lt;TaskItem&gt;(), It.IsAny&lt;CancellationToken&gt;()), 
+            Times.Once);
+    }
+}
+</code></pre>
+<hr>
+<h3 class="code-line has-line-data" data-line-start="126" data-line-end="127"><a id="Exercise_2_Unit_Testing_Multiple_Scenarios_Found_vs_NotFound_126"></a>Exercise 2: Unit Testing Multiple Scenarios (Found vs NotFound)</h3>
+<h4 class="code-line has-line-data" data-line-start="128" data-line-end="129"><a id="RealWorld_Scenario_128"></a>Real-World Scenario</h4>
+<p class="has-line-data" data-line-start="129" data-line-end="130">We must verify that <code>GetTaskByIdAsync</code> returns the correct DTO when a task exists, and <code>null</code> when a task does not exist.</p>
+<h4 class="code-line has-line-data" data-line-start="131" data-line-end="132"><a id="Complete_Working_Solution_TaskServiceQueryTestscs_131"></a>Complete Working Solution (<code>TaskServiceQueryTests.cs</code>)</h4>
+<pre><code class="has-line-data language-csharp" data-line-start="134" data-line-end="197"><span class="hljs-keyword">using</span> FluentAssertions;
+<span class="hljs-keyword">using</span> Moq;
+<span class="hljs-keyword">using</span> TaskMaster.Entities;
+<span class="hljs-keyword">using</span> TaskMaster.Repositories;
+<span class="hljs-keyword">using</span> TaskMaster.Services;
+<span class="hljs-keyword">using</span> Xunit;
+
+<span class="hljs-keyword">namespace</span> <span class="hljs-title">TaskMaster.Tests.Unit</span>;
+
+<span class="hljs-keyword">public</span> <span class="hljs-keyword">class</span> <span class="hljs-title">TaskServiceQueryTests</span>
+{
+    <span class="hljs-keyword">private</span> <span class="hljs-keyword">readonly</span> Mock&lt;ITaskRepository&gt; _repositoryMock = <span class="hljs-keyword">new</span>();
+    <span class="hljs-keyword">private</span> <span class="hljs-keyword">readonly</span> TaskService _sut;
+
+    <span class="hljs-function"><span class="hljs-keyword">public</span> <span class="hljs-title">TaskServiceQueryTests</span>()</span>
+    {
+        _sut = <span class="hljs-keyword">new</span> TaskService(_repositoryMock.Object);
+    }
+
+    [<span class="hljs-meta">Fact</span>]
+    <span class="hljs-function"><span class="hljs-keyword">public</span> <span class="hljs-keyword">async</span> Task <span class="hljs-title">GetTaskByIdAsync_WhenTaskExists_ReturnsMappedDto</span>()</span>
+    {
+        <span class="hljs-comment">// ARRANGE</span>
+        <span class="hljs-keyword">const</span> <span class="hljs-built_in">int</span> taskId = <span class="hljs-number">42</span>;
+        <span class="hljs-keyword">var</span> existingTask = <span class="hljs-keyword">new</span> TaskItem
+        {
+            Id = taskId,
+            Title = <span class="hljs-string">&quot;Deploy to Production&quot;</span>,
+            Status = <span class="hljs-string">&quot;InProgress&quot;</span>,
+            Priority = <span class="hljs-number">1</span>,
+            DueDate = DateTime.UtcNow.AddDays(<span class="hljs-number">1</span>)
+        };
+
+        _repositoryMock
+            .Setup(r =&gt; r.GetByIdAsync(taskId, It.IsAny&lt;CancellationToken&gt;()))
+            .ReturnsAsync(existingTask);
+
+        <span class="hljs-comment">// ACT</span>
+        <span class="hljs-keyword">var</span> result = <span class="hljs-keyword">await</span> _sut.GetTaskByIdAsync(taskId, CancellationToken.None);
+
+        <span class="hljs-comment">// ASSERT</span>
+        result.Should().NotBeNull();
+        result!.Id.Should().Be(taskId);
+        result.Title.Should().Be(<span class="hljs-string">&quot;Deploy to Production&quot;</span>);
+    }
+
+    [<span class="hljs-meta">Fact</span>]
+    <span class="hljs-function"><span class="hljs-keyword">public</span> <span class="hljs-keyword">async</span> Task <span class="hljs-title">GetTaskByIdAsync_WhenTaskDoesNotExist_ReturnsNull</span>()</span>
+    {
+        <span class="hljs-comment">// ARRANGE</span>
+        <span class="hljs-keyword">const</span> <span class="hljs-built_in">int</span> nonExistentId = <span class="hljs-number">999</span>;
+        _repositoryMock
+            .Setup(r =&gt; r.GetByIdAsync(nonExistentId, It.IsAny&lt;CancellationToken&gt;()))
+            .ReturnsAsync((TaskItem?)<span class="hljs-literal">null</span>);
+
+        <span class="hljs-comment">// ACT</span>
+        <span class="hljs-keyword">var</span> result = <span class="hljs-keyword">await</span> _sut.GetTaskByIdAsync(nonExistentId, CancellationToken.None);
+
+        <span class="hljs-comment">// ASSERT</span>
+        result.Should().BeNull();
+    }
+}
+</code></pre>
+<hr>
+<h3 class="code-line has-line-data" data-line-start="200" data-line-end="201"><a id="Exercise_3_Integration_Testing_with_WebApplicationFactory_200"></a>Exercise 3: Integration Testing with <code>WebApplicationFactory</code></h3>
+<h4 class="code-line has-line-data" data-line-start="202" data-line-end="203"><a id="RealWorld_Scenario_202"></a>Real-World Scenario</h4>
+<p class="has-line-data" data-line-start="203" data-line-end="204">Unit tests test classes in isolation. Integration tests spin up the entire <a href="http://ASP.NET">ASP.NET</a> Core pipeline in memory (routing, model binding, middleware, filters) and send actual HTTP requests.</p>
+<h4 class="code-line has-line-data" data-line-start="205" data-line-end="206"><a id="Step_1_Make_Program_visible_to_test_projects_205"></a>Step 1: Make <code>Program</code> visible to test projects</h4>
+<p class="has-line-data" data-line-start="206" data-line-end="207">In your main API project’s <code>Program.cs</code>, add this line at the bottom:</p>
+<pre><code class="has-line-data language-csharp" data-line-start="208" data-line-end="211"><span class="hljs-comment">// Expose Program class for WebApplicationFactory in test projects</span>
+<span class="hljs-keyword">public</span> <span class="hljs-keyword">partial</span> <span class="hljs-keyword">class</span> <span class="hljs-title">Program</span> { }
+</code></pre>
+<h4 class="code-line has-line-data" data-line-start="212" data-line-end="213"><a id="Step_2_Integration_Test_Class_TasksApiIntegrationTestscs_212"></a>Step 2: Integration Test Class (<code>TasksApiIntegrationTests.cs</code>)</h4>
+<pre><code class="has-line-data language-csharp" data-line-start="214" data-line-end="255"><span class="hljs-keyword">using</span> System.Net;
+<span class="hljs-keyword">using</span> System.Net.Http.Json;
+<span class="hljs-keyword">using</span> FluentAssertions;
+<span class="hljs-keyword">using</span> Microsoft.AspNetCore.Mvc.Testing;
+<span class="hljs-keyword">using</span> TaskMaster.DTOs;
+<span class="hljs-keyword">using</span> Xunit;
+
+<span class="hljs-keyword">namespace</span> <span class="hljs-title">TaskMaster.Tests.Integration</span>;
+
+<span class="hljs-keyword">public</span> <span class="hljs-keyword">class</span> <span class="hljs-title">TasksApiIntegrationTests</span> : <span class="hljs-title">IClassFixture</span>&lt;<span class="hljs-title">WebApplicationFactory</span>&lt;<span class="hljs-title">Program</span>&gt;&gt;
+{
+    <span class="hljs-keyword">private</span> <span class="hljs-keyword">readonly</span> HttpClient _client;
+
+    <span class="hljs-function"><span class="hljs-keyword">public</span> <span class="hljs-title">TasksApiIntegrationTests</span>(<span class="hljs-params">WebApplicationFactory&lt;Program&gt; factory</span>)</span>
+    {
+        <span class="hljs-comment">// Creates an in-memory HTTP client wired directly to the ASP.NET Core pipeline</span>
+        _client = factory.CreateClient();
+    }
+
+    [<span class="hljs-meta">Fact</span>]
+    <span class="hljs-function"><span class="hljs-keyword">public</span> <span class="hljs-keyword">async</span> Task <span class="hljs-title">GetTasks_ReturnsSuccessStatusCodeAndJson</span>()</span>
+    {
+        <span class="hljs-comment">// ACT</span>
+        <span class="hljs-keyword">var</span> response = <span class="hljs-keyword">await</span> _client.GetAsync(<span class="hljs-string">&quot;/api/tasks&quot;</span>);
+
+        <span class="hljs-comment">// ASSERT</span>
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        response.Content.Headers.ContentType!.MediaType.Should().Be(<span class="hljs-string">&quot;application/json&quot;</span>);
+    }
+
+    [<span class="hljs-meta">Fact</span>]
+    <span class="hljs-function"><span class="hljs-keyword">public</span> <span class="hljs-keyword">async</span> Task <span class="hljs-title">GetById_WhenInvalidId_ReturnsNotFound</span>()</span>
+    {
+        <span class="hljs-comment">// ACT</span>
+        <span class="hljs-keyword">var</span> response = <span class="hljs-keyword">await</span> _client.GetAsync(<span class="hljs-string">&quot;/api/tasks/999999&quot;</span>);
+
+        <span class="hljs-comment">// ASSERT</span>
+        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+    }
+}
+</code></pre>
+<hr>
+<h3 class="code-line has-line-data" data-line-start="258" data-line-end="259"><a id="LinebyLine_Beginner_Explanation_258"></a>Line-by-Line Beginner Explanation</h3>
+<ul>
+<li class="has-line-data" data-line-start="259" data-line-end="260"><strong><code>[Fact]</code></strong>: An xUnit attribute denoting a test method that requires no parameters and should be executed by the test runner.</li>
+<li class="has-line-data" data-line-start="260" data-line-end="261"><strong><code>Mock&lt;T&gt;</code></strong>: Creates a proxy object adhering to an interface (<code>ITaskRepository</code>). It allows you to simulate database responses (<code>ReturnsAsync(...)</code>) and verify that specific methods were invoked (<code>Verify(...)</code>).</li>
+<li class="has-line-data" data-line-start="261" data-line-end="262"><strong><code>WebApplicationFactory&lt;Program&gt;</code></strong>: Spins up your entire <a href="http://ASP.NET">ASP.NET</a> Core Web API inside the test process in memory without needing to open network ports or launch a real Kestrel web server.</li>
+<li class="has-line-data" data-line-start="262" data-line-end="264"><strong><code>result.Should().Be(...)</code></strong>: FluentAssertions syntax that makes assertions readable like English sentences, providing clear diffs when tests fail.</li>
+</ul>
+<hr>
+<h3 class="code-line has-line-data" data-line-start="266" data-line-end="267"><a id="Common_Beginner_Mistakes_Pro_Tips_266"></a>Common Beginner Mistakes &amp; Pro Tips</h3>
+<blockquote>
+<p class="has-line-data" data-line-start="268" data-line-end="270">[!WARNING]<br>
+<strong>Unit Testing against a live SQL Server</strong>: Unit tests must be fast (milliseconds) and isolated. Testing against real databases is slow, brittle, and subject to dirty shared state. Mock external dependencies in Unit Tests!</p>
+</blockquote>
+<blockquote>
+<p class="has-line-data" data-line-start="271" data-line-end="274">[!IMPORTANT]<br>
+<strong>Always verify interactions with <code>Times.Once</code></strong>:<br>
+If testing an update or delete operation, make sure you verify that <code>_repositoryMock.Verify(..., Times.Once)</code> was called. Otherwise, a bug where the service forgets to call the repository might still pass!</p>
+</blockquote>
+<blockquote>
+<p class="has-line-data" data-line-start="275" data-line-end="277">[!TIP]<br>
+<strong>Run tests continuously in terminal</strong>:</p>
+<pre><code class="has-line-data language-bash" data-line-start="278" data-line-end="280">dotnet watch <span class="hljs-built_in">test</span>
+</code></pre>
+<p class="has-line-data" data-line-start="280" data-line-end="281">Every time you save a C# file, the test runner automatically re-executes tests in seconds.</p>
+</blockquote>
+
+</body>
+</html>

@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Untitled Document.md</title>
+  <style>
+  @import url("https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.9.0-alpha2/katex.min.css");
+
+  body {
+    font-family: Georgia, Cambria, serif;
+    font-size: 14px;
+    line-height: 1.7;
+    color: #373D49;
+    max-width: 800px;
+    margin: 0 auto;
+    padding: 2rem;
+  }
+  h1, h2, h3, h4, h5, h6 {
+    font-family: "Source Sans Pro", "Helvetica Neue", Helvetica, Arial, sans-serif;
+    font-weight: 600;
+    margin-top: 1.5em;
+    margin-bottom: 0.5em;
+  }
+  h1 { font-size: 2em; }
+  h2 { font-size: 1.5em; }
+  h3 { font-size: 1.25em; }
+  a { color: #35D7BB; text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  code {
+    font-family: "Ubuntu Mono", Monaco, monospace;
+    background: #F5F7FA;
+    padding: 0.2em 0.4em;
+    border-radius: 3px;
+  }
+  pre {
+    background: #F5F7FA;
+    padding: 1em;
+    border-radius: 3px;
+    overflow-x: auto;
+  }
+  .hljs {
+    display: block;
+    overflow-x: auto;
+    padding: 0;
+    color: #333;
+  }
+  pre code { background: none; padding: 0; }
+  blockquote {
+    border-left: 3px solid #A0AABF;
+    padding-left: 1em;
+    margin-left: 0;
+    font-style: italic;
+    color: #666;
+  }
+  table {
+    border-collapse: collapse;
+    width: 100%;
+  }
+  th, td {
+    border: 1px solid #E8E8E8;
+    padding: 0.5em;
+    text-align: left;
+  }
+  th {
+    background: #F5F7FA;
+    font-weight: 600;
+  }
+  #preview .table {
+    width: auto;
+  }
+  img {
+    max-width: 100%;
+    height: auto;
+  }
+  .katex-display {
+    overflow-x: auto;
+    overflow-y: hidden;
+  }
+</style>
+</head>
+<body id="preview">
+<h1 class="code-line has-line-data" data-line-start="0" data-line-end="1"><a id="Session_06_Practical_Exercises_Solutions_0"></a>Session 06: Practical Exercises &amp; Solutions</h1>
+<h2 class="code-line has-line-data" data-line-start="1" data-line-end="2"><a id="ASPNET_Core_Fundamentals_Fresher_Beginner_Guide_1"></a><a href="http://ASP.NET">ASP.NET</a> Core Fundamentals (Fresher / Beginner Guide)</h2>
+<hr>
+<h3 class="code-line has-line-data" data-line-start="5" data-line-end="6"><a id="Overview_Learning_Goals_5"></a>Overview &amp; Learning Goals</h3>
+<p class="has-line-data" data-line-start="6" data-line-end="7">In this session, you took your first step into Web API backend development with <strong><a href="http://ASP.NET">ASP.NET</a> Core</strong>. You learned about the <strong>Kestrel</strong> web server, the role of <code>Program.cs</code> and <code>WebApplicationBuilder</code>, how the <strong>Middleware Pipeline</strong> processes HTTP requests, how <strong>Routing</strong> directs URLs to controllers, and how to return standardized <strong>HTTP Status Codes</strong> (<code>200 OK</code>, <code>404 Not Found</code>).</p>
+<p class="has-line-data" data-line-start="8" data-line-end="9">By completing these exercises, you will:</p>
+<ol>
+<li class="has-line-data" data-line-start="9" data-line-end="10">Create a new <a href="http://ASP.NET">ASP.NET</a> Core Web API project from the CLI.</li>
+<li class="has-line-data" data-line-start="10" data-line-end="11">Build your very first <code>TasksController</code>.</li>
+<li class="has-line-data" data-line-start="11" data-line-end="12">Return real JSON responses and proper HTTP status codes (<code>ActionResult</code>).</li>
+<li class="has-line-data" data-line-start="12" data-line-end="14">Trace how requests flow through middleware into your controller.</li>
+</ol>
+<hr>
+<h3 class="code-line has-line-data" data-line-start="16" data-line-end="17"><a id="Exercise_1_Bootstrapping_the_Web_API_Creating_TasksController_16"></a>Exercise 1: Bootstrapping the Web API &amp; Creating <code>TasksController</code></h3>
+<h4 class="code-line has-line-data" data-line-start="18" data-line-end="19"><a id="Problem_Statement_18"></a>Problem Statement</h4>
+<ol>
+<li class="has-line-data" data-line-start="19" data-line-end="20">Create a new <a href="http://ASP.NET">ASP.NET</a> Core Web API project named <code>TaskMaster.Api</code>.</li>
+<li class="has-line-data" data-line-start="20" data-line-end="21">Add a controller named <code>TasksController</code> inheriting from <code>ControllerBase</code>.</li>
+<li class="has-line-data" data-line-start="21" data-line-end="22">Decorate it with <code>[ApiController]</code> and <code>[Route(&quot;api/[controller]&quot;)]</code>.</li>
+<li class="has-line-data" data-line-start="22" data-line-end="24">Implement a <code>[HttpGet]</code> endpoint that returns a list of sample task titles.</li>
+</ol>
+<h4 class="code-line has-line-data" data-line-start="24" data-line-end="25"><a id="StepbyStep_Instructions_24"></a>Step-by-Step Instructions</h4>
+<ol>
+<li class="has-line-data" data-line-start="25" data-line-end="30">Open PowerShell and run:<pre><code class="has-line-data language-bash" data-line-start="27" data-line-end="30">dotnet new webapi -controllers -n TaskMaster.Api
+<span class="hljs-built_in">cd</span> TaskMaster.Api
+</code></pre>
+</li>
+<li class="has-line-data" data-line-start="30" data-line-end="31">In the <code>Controllers</code> folder, create a new file named <code>TasksController.cs</code>.</li>
+<li class="has-line-data" data-line-start="31" data-line-end="32">Write the controller code below.</li>
+<li class="has-line-data" data-line-start="32" data-line-end="34">Run the API with <code>dotnet run</code> and navigate to <code>https://localhost:7xxx/api/tasks</code>.</li>
+</ol>
+<h4 class="code-line has-line-data" data-line-start="34" data-line-end="35"><a id="Complete_Working_Solution_ControllersTasksControllercs_34"></a>Complete Working Solution (<code>Controllers/TasksController.cs</code>)</h4>
+<pre><code class="has-line-data language-csharp" data-line-start="36" data-line-end="60"><span class="hljs-keyword">using</span> Microsoft.AspNetCore.Mvc;
+
+<span class="hljs-keyword">namespace</span> <span class="hljs-title">TaskMaster.Api.Controllers</span>;
+
+[<span class="hljs-meta">ApiController</span>]
+[<span class="hljs-meta">Route(<span class="hljs-string">&quot;api/[controller]&quot;</span>)</span>] <span class="hljs-comment">// Routes to /api/tasks</span>
+<span class="hljs-keyword">public</span> <span class="hljs-keyword">class</span> <span class="hljs-title">TasksController</span> : <span class="hljs-title">ControllerBase</span>
+{
+    <span class="hljs-comment">// GET: /api/tasks</span>
+    [<span class="hljs-meta">HttpGet</span>]
+    <span class="hljs-keyword">public</span> ActionResult&lt;IEnumerable&lt;<span class="hljs-built_in">string</span>&gt;&gt; GetAllTasks()
+    {
+        <span class="hljs-keyword">var</span> tasks = <span class="hljs-keyword">new</span> List&lt;<span class="hljs-built_in">string</span>&gt;
+        {
+            <span class="hljs-string">&quot;1. Bootstrap ASP.NET Core API&quot;</span>,
+            <span class="hljs-string">&quot;2. Configure Kestrel Web Server&quot;</span>,
+            <span class="hljs-string">&quot;3. Implement Controller Endpoints&quot;</span>
+        };
+
+        <span class="hljs-comment">// Returns HTTP 200 OK with the list serialized to JSON automatically</span>
+        <span class="hljs-keyword">return</span> Ok(tasks);
+    }
+}
+</code></pre>
+<h4 class="code-line has-line-data" data-line-start="61" data-line-end="62"><a id="How_the_Code_Works_61"></a>How the Code Works</h4>
+<ul>
+<li class="has-line-data" data-line-start="62" data-line-end="63"><code>[ApiController]</code>: Enables automatic model validation, HTTP 400 responses on invalid data, and attribute routing requirements.</li>
+<li class="has-line-data" data-line-start="63" data-line-end="64"><code>[Route(&quot;api/[controller]&quot;)]</code>: <a href="http://ASP.NET">ASP.NET</a> Core automatically replaces <code>[controller]</code> with the prefix of the class name (<code>TasksController</code> becomes <code>tasks</code>).</li>
+<li class="has-line-data" data-line-start="64" data-line-end="66"><code>Ok(tasks)</code>: Helper method from <code>ControllerBase</code> that sets the HTTP status code to <code>200 OK</code> and serializes the C# list into standard JSON.</li>
+</ul>
+<h4 class="code-line has-line-data" data-line-start="66" data-line-end="67"><a id="Expected_HTTP_Response_in_Browser_Postman_66"></a>Expected HTTP Response (in Browser / Postman)</h4>
+<pre><code class="has-line-data language-json" data-line-start="68" data-line-end="74"><span class="hljs-punctuation">[</span>
+  <span class="hljs-string">&quot;1. Bootstrap ASP.NET Core API&quot;</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-string">&quot;2. Configure Kestrel Web Server&quot;</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-string">&quot;3. Implement Controller Endpoints&quot;</span>
+<span class="hljs-punctuation">]</span>
+</code></pre>
+<hr>
+<h3 class="code-line has-line-data" data-line-start="77" data-line-end="78"><a id="Exercise_2_Implementing_GET_apitasksid_with_Proper_HTTP_Status_Codes_77"></a>Exercise 2: Implementing <code>GET /api/tasks/{id}</code> with Proper HTTP Status Codes</h3>
+<h4 class="code-line has-line-data" data-line-start="79" data-line-end="80"><a id="Problem_Statement_79"></a>Problem Statement</h4>
+<p class="has-line-data" data-line-start="80" data-line-end="81">Add an endpoint that fetches a single task by its integer <code>id</code>.</p>
+<ul>
+<li class="has-line-data" data-line-start="81" data-line-end="82">If the ID is found, return <code>200 OK</code> with the task object.</li>
+<li class="has-line-data" data-line-start="82" data-line-end="84">If the ID is not found, return <code>404 Not Found</code> with a helpful message.</li>
+</ul>
+<h4 class="code-line has-line-data" data-line-start="84" data-line-end="85"><a id="Complete_Working_Solution_ControllersTasksControllercs_84"></a>Complete Working Solution (<code>Controllers/TasksController.cs</code>)</h4>
+<pre><code class="has-line-data language-csharp" data-line-start="86" data-line-end="122"><span class="hljs-keyword">using</span> Microsoft.AspNetCore.Mvc;
+
+<span class="hljs-keyword">namespace</span> <span class="hljs-title">TaskMaster.Api.Controllers</span>;
+
+<span class="hljs-function"><span class="hljs-keyword">public</span> <span class="hljs-keyword">record</span> <span class="hljs-title">TaskSummary</span>(<span class="hljs-params"><span class="hljs-built_in">int</span> Id, <span class="hljs-built_in">string</span> Title, <span class="hljs-built_in">bool</span> IsCompleted</span>)</span>;
+
+[<span class="hljs-meta">ApiController</span>]
+[<span class="hljs-meta">Route(<span class="hljs-string">&quot;api/[controller]&quot;</span>)</span>]
+<span class="hljs-keyword">public</span> <span class="hljs-keyword">class</span> <span class="hljs-title">TasksController</span> : <span class="hljs-title">ControllerBase</span>
+{
+    <span class="hljs-comment">// Static in-memory mock database for testing</span>
+    <span class="hljs-keyword">private</span> <span class="hljs-keyword">static</span> <span class="hljs-keyword">readonly</span> List&lt;TaskSummary&gt; TasksDatabase = <span class="hljs-keyword">new</span>()
+    {
+        <span class="hljs-keyword">new</span>(<span class="hljs-number">1</span>, <span class="hljs-string">&quot;Configure Kestrel Server&quot;</span>, <span class="hljs-literal">true</span>),
+        <span class="hljs-keyword">new</span>(<span class="hljs-number">2</span>, <span class="hljs-string">&quot;Learn Routing &amp; Attributes&quot;</span>, <span class="hljs-literal">false</span>),
+        <span class="hljs-keyword">new</span>(<span class="hljs-number">3</span>, <span class="hljs-string">&quot;Implement 404 Status Code&quot;</span>, <span class="hljs-literal">false</span>)
+    };
+
+    <span class="hljs-comment">// GET /api/tasks/{id}</span>
+    [<span class="hljs-meta">HttpGet(<span class="hljs-string">&quot;{id:int}&quot;</span>)</span>]
+    <span class="hljs-function"><span class="hljs-keyword">public</span> ActionResult&lt;TaskSummary&gt; <span class="hljs-title">GetById</span>(<span class="hljs-params"><span class="hljs-built_in">int</span> id</span>)</span>
+    {
+        <span class="hljs-comment">// 1. Search for task in memory</span>
+        <span class="hljs-keyword">var</span> task = TasksDatabase.FirstOrDefault(t =&gt; t.Id == id);
+
+        <span class="hljs-comment">// 2. If not found, return standard 404 Not Found</span>
+        <span class="hljs-keyword">if</span> (task == <span class="hljs-literal">null</span>)
+        {
+            <span class="hljs-keyword">return</span> NotFound(<span class="hljs-keyword">new</span> { Message = <span class="hljs-string">$&quot;Task with ID <span class="hljs-subst">{id}</span> was not found.&quot;</span> });
+        }
+
+        <span class="hljs-comment">// 3. Return 200 OK with the object</span>
+        <span class="hljs-keyword">return</span> Ok(task);
+    }
+}
+</code></pre>
+<h4 class="code-line has-line-data" data-line-start="123" data-line-end="124"><a id="How_the_Code_Works_123"></a>How the Code Works</h4>
+<ul>
+<li class="has-line-data" data-line-start="124" data-line-end="125"><code>[HttpGet(&quot;{id:int}&quot;)]</code>: Defines a route parameter with a type constraint. Only requests where <code>{id}</code> is an integer will reach this action (e.g. <code>/api/tasks/2</code>).</li>
+<li class="has-line-data" data-line-start="125" data-line-end="127"><code>NotFound(...)</code>: Sets the HTTP status code to <code>404</code>. Beginners often make the mistake of returning <code>200 OK</code> with a message <code>&quot;Task not found&quot;</code>. In REST, status codes must accurately reflect the outcome!</li>
+</ul>
+<h4 class="code-line has-line-data" data-line-start="127" data-line-end="128"><a id="Test_Cases_127"></a>Test Cases</h4>
+<ol>
+<li class="has-line-data" data-line-start="128" data-line-end="138">Call <code>GET /api/tasks/1</code>:
+<ul>
+<li class="has-line-data" data-line-start="129" data-line-end="130"><strong>Status</strong>: <code>200 OK</code></li>
+<li class="has-line-data" data-line-start="130" data-line-end="138"><strong>Body</strong>:<pre><code class="has-line-data language-json" data-line-start="132" data-line-end="138"><span class="hljs-punctuation">{</span>
+  <span class="hljs-attr">&quot;id&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">1</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;title&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;Configure Kestrel Server&quot;</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;isCompleted&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">true</span></span>
+<span class="hljs-punctuation">}</span>
+</code></pre>
+</li>
+</ul>
+</li>
+<li class="has-line-data" data-line-start="138" data-line-end="147">Call <code>GET /api/tasks/999</code>:
+<ul>
+<li class="has-line-data" data-line-start="139" data-line-end="140"><strong>Status</strong>: <code>404 Not Found</code></li>
+<li class="has-line-data" data-line-start="140" data-line-end="147"><strong>Body</strong>:<pre><code class="has-line-data language-json" data-line-start="142" data-line-end="146"><span class="hljs-punctuation">{</span>
+  <span class="hljs-attr">&quot;message&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;Task with ID 999 was not found.&quot;</span>
+<span class="hljs-punctuation">}</span>
+</code></pre>
+</li>
+</ul>
+</li>
+</ol>
+<hr>
+<h3 class="code-line has-line-data" data-line-start="149" data-line-end="150"><a id="Exercise_3_Visualizing_the_ASPNET_Core_Middleware_Pipeline_149"></a>Exercise 3: Visualizing the <a href="http://ASP.NET">ASP.NET</a> Core Middleware Pipeline</h3>
+<h4 class="code-line has-line-data" data-line-start="151" data-line-end="152"><a id="Problem_Statement_151"></a>Problem Statement</h4>
+<p class="has-line-data" data-line-start="152" data-line-end="153">In <code>Program.cs</code>, understand how middleware operates like an assembly line. Add a custom inline middleware that logs every incoming HTTP request method and URL, along with how many milliseconds it took to execute.</p>
+<h4 class="code-line has-line-data" data-line-start="154" data-line-end="155"><a id="Complete_Working_Solution_Programcs_154"></a>Complete Working Solution (<code>Program.cs</code>)</h4>
+<pre><code class="has-line-data language-csharp" data-line-start="156" data-line-end="196"><span class="hljs-keyword">using</span> System.Diagnostics;
+
+<span class="hljs-keyword">var</span> builder = WebApplication.CreateBuilder(<span class="hljs-keyword">args</span>);
+
+builder.Services.AddControllers();
+builder.Services.AddEndpointsApiExplorer();
+builder.Services.AddSwaggerGen();
+
+<span class="hljs-keyword">var</span> app = builder.Build();
+
+<span class="hljs-comment">// ==========================================</span>
+<span class="hljs-comment">// CUSTOM DIAGNOSTIC MIDDLEWARE</span>
+<span class="hljs-comment">// ==========================================</span>
+app.Use(<span class="hljs-keyword">async</span> (context, next) =&gt;
+{
+    <span class="hljs-keyword">var</span> stopwatch = Stopwatch.StartNew();
+    
+    <span class="hljs-comment">// 1. Log before calling next middleware</span>
+    Console.WriteLine(<span class="hljs-string">$&quot;--&gt; [INCOMING REQUEST] <span class="hljs-subst">{context.Request.Method}</span> <span class="hljs-subst">{context.Request.Path}</span>&quot;</span>);
+
+    <span class="hljs-comment">// 2. Pass request to the next component in the pipeline</span>
+    <span class="hljs-keyword">await</span> next();
+
+    <span class="hljs-comment">// 3. Log on the way back out (after response has been produced)</span>
+    stopwatch.Stop();
+    Console.WriteLine(<span class="hljs-string">$&quot;&lt;-- [OUTGOING RESPONSE] Status: <span class="hljs-subst">{context.Response.StatusCode}</span> (Completed in <span class="hljs-subst">{stopwatch.ElapsedMilliseconds}</span> ms)&quot;</span>);
+});
+
+<span class="hljs-keyword">if</span> (app.Environment.IsDevelopment())
+{
+    app.UseSwagger();
+    app.UseSwaggerUI();
+}
+
+app.UseHttpsRedirection();
+app.UseAuthorization();
+app.MapControllers();
+
+app.Run();
+</code></pre>
+<h4 class="code-line has-line-data" data-line-start="197" data-line-end="198"><a id="Terminal_Execution_Log_Example_197"></a>Terminal Execution Log Example</h4>
+<pre><code class="has-line-data language-text" data-line-start="199" data-line-end="205">--&gt; [INCOMING REQUEST] GET /api/tasks/1
+&lt;-- [OUTGOING RESPONSE] Status: 200 (Completed in 4 ms)
+
+--&gt; [INCOMING REQUEST] GET /api/tasks/999
+&lt;-- [OUTGOING RESPONSE] Status: 404 (Completed in 2 ms)
+</code></pre>
+
+</body>
+</html>
