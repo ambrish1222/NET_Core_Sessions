@@ -22,7 +22,7 @@ public class TaskServiceTests
     private readonly Mock<ITaskRepository> _tasks = new();
     private readonly Mock<IUserRepository> _users = new();
     private readonly Mock<ICurrentUser> _currentUser = new();
-    private readonly TestLogger<TaskService> _logger = new();
+    private readonly Support.TestLogger<TaskService> _logger = new();
 
     public TaskServiceTests()
     {
