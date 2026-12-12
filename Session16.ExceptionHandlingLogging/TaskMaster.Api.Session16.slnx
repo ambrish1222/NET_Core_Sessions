@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/TaskMaster.Api.Session16/TaskMaster.Api.Session16.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/TaskMaster.Api.Session16.Tests/TaskMaster.Api.Session16.Tests.csproj" />
+  </Folder>
+</Solution>

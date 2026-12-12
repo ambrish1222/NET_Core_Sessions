@@ -1,0 +1,3 @@
+# Findings the team has looked at and accepted: <regular expression on file path or code line> | <reason>
+# Anything not listed is reported as REVIEW by scripts/production-readiness-check.py.
+exceptionMessage | only added when IncludeExceptionDetails is true AND the environment is Development (and never a stack trace)
