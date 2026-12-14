@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Untitled Document.md</title>
+  <style>
+  @import url("https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.9.0-alpha2/katex.min.css");
+
+  body {
+    font-family: Georgia, Cambria, serif;
+    font-size: 14px;
+    line-height: 1.7;
+    color: #373D49;
+    max-width: 800px;
+    margin: 0 auto;
+    padding: 2rem;
+  }
+  h1, h2, h3, h4, h5, h6 {
+    font-family: "Source Sans Pro", "Helvetica Neue", Helvetica, Arial, sans-serif;
+    font-weight: 600;
+    margin-top: 1.5em;
+    margin-bottom: 0.5em;
+  }
+  h1 { font-size: 2em; }
+  h2 { font-size: 1.5em; }
+  h3 { font-size: 1.25em; }
+  a { color: #35D7BB; text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  code {
+    font-family: "Ubuntu Mono", Monaco, monospace;
+    background: #F5F7FA;
+    padding: 0.2em 0.4em;
+    border-radius: 3px;
+  }
+  pre {
+    background: #F5F7FA;
+    padding: 1em;
+    border-radius: 3px;
+    overflow-x: auto;
+  }
+  .hljs {
+    display: block;
+    overflow-x: auto;
+    padding: 0;
+    color: #333;
+  }
+  pre code { background: none; padding: 0; }
+  blockquote {
+    border-left: 3px solid #A0AABF;
+    padding-left: 1em;
+    margin-left: 0;
+    font-style: italic;
+    color: #666;
+  }
+  table {
+    border-collapse: collapse;
+    width: 100%;
+  }
+  th, td {
+    border: 1px solid #E8E8E8;
+    padding: 0.5em;
+    text-align: left;
+  }
+  th {
+    background: #F5F7FA;
+    font-weight: 600;
+  }
+  #preview .table {
+    width: auto;
+  }
+  img {
+    max-width: 100%;
+    height: auto;
+  }
+  .katex-display {
+    overflow-x: auto;
+    overflow-y: hidden;
+  }
+</style>
+</head>
+<body id="preview">
+<h1 class="code-line has-line-data" data-line-start="0" data-line-end="1"><a id="Session_18_Practical_Exercises_Solutions_0"></a>Session 18: Practical Exercises &amp; Solutions</h1>
+<h2 class="code-line has-line-data" data-line-start="1" data-line-end="2"><a id="Final_Task_API_Demo_Code_Review_Deployment_Fresher_Beginner_Guide_1"></a>Final Task API Demo, Code Review &amp; Deployment (Fresher / Beginner Guide)</h2>
+<hr>
+<h3 class="code-line has-line-data" data-line-start="5" data-line-end="6"><a id="Overview_Learning_Goals_5"></a>Overview &amp; Learning Goals</h3>
+<p class="has-line-data" data-line-start="6" data-line-end="7">In this session, you prepare the <strong>TaskMaster API</strong> for production delivery. You will perform an architectural <strong>Code Review Self-Audit</strong>, create <strong>Environment-Specific Configurations</strong> (<code>appsettings.Production.json</code>), containerize the application with a multi-stage <strong>Dockerfile</strong>, and spin up the complete API and SQL Server stack using <strong>Docker Compose</strong>.</p>
+<p class="has-line-data" data-line-start="8" data-line-end="9">By completing these exercises, you will:</p>
+<ol>
+<li class="has-line-data" data-line-start="9" data-line-end="10">Conduct an architectural and security code review using an enterprise-grade checklist.</li>
+<li class="has-line-data" data-line-start="10" data-line-end="11">Separate development and production settings cleanly.</li>
+<li class="has-line-data" data-line-start="11" data-line-end="12">Build an optimized, secure multi-stage <code>Dockerfile</code> running on non-root Alpine Linux.</li>
+<li class="has-line-data" data-line-start="12" data-line-end="14">Orchestrate the API and Microsoft SQL Server together with <code>docker-compose.yml</code>.</li>
+</ol>
+<hr>
+<h3 class="code-line has-line-data" data-line-start="16" data-line-end="17"><a id="Exercise_1_Architectural_Code_Review_Checklist_16"></a>Exercise 1: Architectural Code Review Checklist</h3>
+<p class="has-line-data" data-line-start="18" data-line-end="19">Before delivering code to production, senior software engineers review pull requests against strict quality gates:</p>
+<table class="table table-striped table-bordered">
+<thead>
+<tr>
+<th style="text-align:left">Category</th>
+<th style="text-align:left">Quality Gate / Check</th>
+<th style="text-align:center">Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>Architecture</strong></td>
+<td style="text-align:left">Controllers are thin; no <code>DbContext</code> injected into Controllers.</td>
+<td style="text-align:center">[ ]</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>Async / Await</strong></td>
+<td style="text-align:left">No synchronous blocking (<code>.Result</code>, <code>.Wait()</code>); <code>CancellationToken</code> passed to all I/O calls.</td>
+<td style="text-align:center">[ ]</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>Security</strong></td>
+<td style="text-align:left">No secrets or database passwords in <code>appsettings.json</code> or source control.</td>
+<td style="text-align:center">[ ]</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>Authorization</strong></td>
+<td style="text-align:left">Sensitive endpoints protected with <code>[Authorize]</code>; resource ownership verified.</td>
+<td style="text-align:center">[ ]</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>Performance</strong></td>
+<td style="text-align:left">Read-only queries use <code>.AsNoTracking()</code>; pagination bounds enforced (<code>Math.Clamp</code>).</td>
+<td style="text-align:center">[ ]</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>Error Handling</strong></td>
+<td style="text-align:left">Unhandled exceptions intercepted globally; RFC 7807 <code>ProblemDetails</code> returned; no stack traces in prod.</td>
+<td style="text-align:center">[ ]</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>Validation</strong></td>
+<td style="text-align:left">All request DTOs validated before hitting repository or domain models.</td>
+<td style="text-align:center">[ ]</td>
+</tr>
+</tbody>
+</table>
+<hr>
+<h3 class="code-line has-line-data" data-line-start="32" data-line-end="33"><a id="Exercise_2_Production_Configurations_appsettingsProductionjson_32"></a>Exercise 2: Production Configurations (<code>appsettings.Production.json</code>)</h3>
+<h4 class="code-line has-line-data" data-line-start="34" data-line-end="35"><a id="RealWorld_Scenario_34"></a>Real-World Scenario</h4>
+<p class="has-line-data" data-line-start="35" data-line-end="36">In Development, we want verbose logs and Swagger UI enabled. In Production, Swagger UI should be restricted or disabled, connection strings must come from environment variables, and log output should be set to <code>Warning</code> to save disk space.</p>
+<h4 class="code-line has-line-data" data-line-start="37" data-line-end="38"><a id="Complete_Working_Solution_37"></a>Complete Working Solution</h4>
+<h5 class="code-line has-line-data" data-line-start="39" data-line-end="40"><a id="appsettingsProductionjson_39"></a><code>appsettings.Production.json</code></h5>
+<pre><code class="has-line-data language-json" data-line-start="41" data-line-end="56"><span class="hljs-punctuation">{</span>
+  <span class="hljs-attr">&quot;Logging&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span>
+    <span class="hljs-attr">&quot;LogLevel&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span>
+      <span class="hljs-attr">&quot;Default&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;Warning&quot;</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">&quot;Microsoft.AspNetCore&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;Warning&quot;</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">&quot;Microsoft.EntityFrameworkCore&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;Error&quot;</span>
+    <span class="hljs-punctuation">}</span>
+  <span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;AllowedHosts&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;api.taskmaster.com&quot;</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;Jwt&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span>
+    <span class="hljs-attr">&quot;Issuer&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;https://api.taskmaster.com&quot;</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">&quot;Audience&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;https://taskmaster.com&quot;</span>
+  <span class="hljs-punctuation">}</span>
+<span class="hljs-punctuation">}</span>
+</code></pre>
+<h5 class="code-line has-line-data" data-line-start="57" data-line-end="58"><a id="Production_Startup_Guards_in_Programcs_57"></a>Production Startup Guards in <code>Program.cs</code></h5>
+<pre><code class="has-line-data language-csharp" data-line-start="59" data-line-end="82"><span class="hljs-keyword">var</span> app = builder.Build();
+
+<span class="hljs-comment">// 1. Swagger enabled ONLY in Development or Staging</span>
+<span class="hljs-keyword">if</span> (app.Environment.IsDevelopment())
+{
+    app.UseSwagger();
+    app.UseSwaggerUI();
+}
+<span class="hljs-keyword">else</span>
+{
+    <span class="hljs-comment">// Production Security Headers &amp; HSTS</span>
+    app.UseHsts();
+}
+
+app.UseHttpsRedirection();
+app.UseExceptionHandler(); <span class="hljs-comment">// Global RFC 7807 Handler</span>
+app.UseCors(<span class="hljs-string">&quot;ProductionCorsPolicy&quot;</span>);
+app.UseAuthentication();
+app.UseAuthorization();
+app.MapControllers();
+
+app.Run();
+</code></pre>
+<hr>
+<h3 class="code-line has-line-data" data-line-start="85" data-line-end="86"><a id="Exercise_3_Containerization_with_MultiStage_Dockerfile_Docker_Compose_85"></a>Exercise 3: Containerization with Multi-Stage Dockerfile &amp; Docker Compose</h3>
+<h4 class="code-line has-line-data" data-line-start="87" data-line-end="88"><a id="MultiStage_Docker_Build_Architecture_87"></a>Multi-Stage Docker Build Architecture</h4>
+<p class="has-line-data" data-line-start="88" data-line-end="89">Instead of shipping the massive .NET SDK (800MB+) to production, a <strong>multi-stage build</strong> compiles the code using the SDK in an ephemeral stage and copies only the compiled binaries into a lightweight <a href="http://ASP.NET">ASP.NET</a> Runtime image (~200MB).</p>
+<h4 class="code-line has-line-data" data-line-start="90" data-line-end="91"><a id="Complete_Working_Solution_90"></a>Complete Working Solution</h4>
+<h5 class="code-line has-line-data" data-line-start="92" data-line-end="93"><a id="Dockerfile_92"></a><code>Dockerfile</code></h5>
+<pre><code class="has-line-data language-dockerfile" data-line-start="94" data-line-end="123"><span class="hljs-comment"># Stage 1: Build &amp; Publish</span>
+<span class="hljs-keyword">FROM</span> mcr.microsoft.com/dotnet/sdk:<span class="hljs-number">8.0</span> AS build
+<span class="hljs-keyword">WORKDIR</span><span class="language-bash"> /src</span>
+
+<span class="hljs-comment"># Copy csproj and restore dependencies (layer caching)</span>
+<span class="hljs-keyword">COPY</span><span class="language-bash"> [<span class="hljs-string">&quot;TaskMaster.Api/TaskMaster.Api.csproj&quot;</span>, <span class="hljs-string">&quot;TaskMaster.Api/&quot;</span>]</span>
+<span class="hljs-keyword">RUN</span><span class="language-bash"> dotnet restore <span class="hljs-string">&quot;TaskMaster.Api/TaskMaster.Api.csproj&quot;</span></span>
+
+<span class="hljs-comment"># Copy full source and compile release build</span>
+<span class="hljs-keyword">COPY</span><span class="language-bash"> . .</span>
+<span class="hljs-keyword">WORKDIR</span><span class="language-bash"> <span class="hljs-string">&quot;/src/TaskMaster.Api&quot;</span></span>
+<span class="hljs-keyword">RUN</span><span class="language-bash"> dotnet publish <span class="hljs-string">&quot;TaskMaster.Api.csproj&quot;</span> -c Release -o /app/publish /p:UseAppHost=<span class="hljs-literal">false</span></span>
+
+<span class="hljs-comment"># Stage 2: Final Production Runtime Image</span>
+<span class="hljs-keyword">FROM</span> mcr.microsoft.com/dotnet/aspnet:<span class="hljs-number">8.0</span> AS final
+<span class="hljs-keyword">WORKDIR</span><span class="language-bash"> /app</span>
+
+<span class="hljs-comment"># Run as non-root user for security compliance</span>
+<span class="hljs-keyword">USER</span> $APP_UID
+
+<span class="hljs-keyword">COPY</span><span class="language-bash"> --from=build /app/publish .</span>
+
+<span class="hljs-comment"># Expose standard container port</span>
+<span class="hljs-keyword">EXPOSE</span> <span class="hljs-number">8080</span>
+<span class="hljs-keyword">ENV</span> ASPNETCORE_URLS=http://+:<span class="hljs-number">8080</span>
+<span class="hljs-keyword">ENV</span> ASPNETCORE_ENVIRONMENT=Production
+
+<span class="hljs-keyword">ENTRYPOINT</span><span class="language-bash"> [<span class="hljs-string">&quot;dotnet&quot;</span>, <span class="hljs-string">&quot;TaskMaster.Api.dll&quot;</span>]</span>
+</code></pre>
+<h5 class="code-line has-line-data" data-line-start="124" data-line-end="125"><a id="dockercomposeyml_124"></a><code>docker-compose.yml</code></h5>
+<pre><code class="has-line-data language-yaml" data-line-start="126" data-line-end="160"><span class="hljs-attr">version:</span> <span class="hljs-string">&#x27;3.8&#x27;</span>
+
+<span class="hljs-attr">services:</span>
+  <span class="hljs-comment"># Database Service: SQL Server 2022</span>
+  <span class="hljs-attr">sqlserver:</span>
+    <span class="hljs-attr">image:</span> <span class="hljs-string">mcr.microsoft.com/mssql/server:2022-latest</span>
+    <span class="hljs-attr">container_name:</span> <span class="hljs-string">taskmaster_sql</span>
+    <span class="hljs-attr">environment:</span>
+      <span class="hljs-bullet">-</span> <span class="hljs-string">ACCEPT_EULA=Y</span>
+      <span class="hljs-bullet">-</span> <span class="hljs-string">MSSQL_SA_PASSWORD=SuperSecurePass123!</span>
+    <span class="hljs-attr">ports:</span>
+      <span class="hljs-bullet">-</span> <span class="hljs-string">&quot;1433:1433&quot;</span>
+    <span class="hljs-attr">volumes:</span>
+      <span class="hljs-bullet">-</span> <span class="hljs-string">sql_data:/var/opt/mssql</span>
+
+  <span class="hljs-comment"># Web API Service</span>
+  <span class="hljs-attr">taskmaster_api:</span>
+    <span class="hljs-attr">build:</span>
+      <span class="hljs-attr">context:</span> <span class="hljs-string">.</span>
+      <span class="hljs-attr">dockerfile:</span> <span class="hljs-string">Dockerfile</span>
+    <span class="hljs-attr">container_name:</span> <span class="hljs-string">taskmaster_webapi</span>
+    <span class="hljs-attr">depends_on:</span>
+      <span class="hljs-bullet">-</span> <span class="hljs-string">sqlserver</span>
+    <span class="hljs-attr">ports:</span>
+      <span class="hljs-bullet">-</span> <span class="hljs-string">&quot;5000:8080&quot;</span>
+    <span class="hljs-attr">environment:</span>
+      <span class="hljs-bullet">-</span> <span class="hljs-string">ConnectionStrings__DefaultConnection=Server=sqlserver;Database=TaskMasterDb;User</span> <span class="hljs-string">Id=sa;Password=SuperSecurePass123!;TrustServerCertificate=True;</span>
+      <span class="hljs-bullet">-</span> <span class="hljs-string">Jwt__Key=SuperSecretKeyForTaskMasterApp2026!MustBeAtLeast32BytesLong</span>
+      <span class="hljs-bullet">-</span> <span class="hljs-string">Jwt__Issuer=https://api.taskmaster.com</span>
+      <span class="hljs-bullet">-</span> <span class="hljs-string">Jwt__Audience=https://taskmaster.com</span>
+
+<span class="hljs-attr">volumes:</span>
+  <span class="hljs-attr">sql_data:</span>
+</code></pre>
+<h4 class="code-line has-line-data" data-line-start="161" data-line-end="162"><a id="Running_the_Stack_161"></a>Running the Stack</h4>
+<pre><code class="has-line-data language-bash" data-line-start="163" data-line-end="172"><span class="hljs-comment"># 1. Build and start containers in the background</span>
+docker-compose up --build -d
+
+<span class="hljs-comment"># 2. Check running container status</span>
+docker-compose ps
+
+<span class="hljs-comment"># 3. View live server logs</span>
+docker-compose logs -f taskmaster_api
+</code></pre>
+<hr>
+<h3 class="code-line has-line-data" data-line-start="175" data-line-end="176"><a id="LinebyLine_Beginner_Explanation_175"></a>Line-by-Line Beginner Explanation</h3>
+<ul>
+<li class="has-line-data" data-line-start="176" data-line-end="177"><strong><code>COPY [&quot;...csproj&quot;, &quot;...&quot;]</code> before <code>COPY . .</code></strong>: Docker caches image layers. By copying only <code>.csproj</code> files and running <code>dotnet restore</code> first, Docker skips re-downloading NuGet packages if your dependencies haven’t changed!</li>
+<li class="has-line-data" data-line-start="177" data-line-end="178"><strong><code>USER $APP_UID</code></strong>: In .NET 8, Microsoft introduced a built-in non-root user. Running container processes as non-root protects the host operating system if the container is breached.</li>
+<li class="has-line-data" data-line-start="178" data-line-end="180"><strong>Environment Variable Overrides (<code>ConnectionStrings__DefaultConnection</code>)</strong>: .NET automatically maps double underscores (<code>__</code>) to hierarchical JSON keys (<code>ConnectionStrings:DefaultConnection</code>). This allows configuring secrets dynamically without modifying files.</li>
+</ul>
+<hr>
+<h3 class="code-line has-line-data" data-line-start="182" data-line-end="183"><a id="Common_Beginner_Mistakes_Pro_Tips_182"></a>Common Beginner Mistakes &amp; Pro Tips</h3>
+<blockquote>
+<p class="has-line-data" data-line-start="184" data-line-end="187">[!WARNING]<br>
+<strong>Hardcoding <code>localhost</code> in Docker Connection Strings</strong>:<br>
+Inside a Docker container, <code>localhost</code> refers to the container itself, not your host computer or another container! Use the service name defined in <code>docker-compose.yml</code> (e.g. <code>Server=sqlserver;</code>).</p>
+</blockquote>
+<blockquote>
+<p class="has-line-data" data-line-start="188" data-line-end="191">[!IMPORTANT]<br>
+<strong>Database Readiness Delay</strong>:<br>
+When running <code>docker-compose up</code>, SQL Server takes 10–15 seconds to initialize. EF Core might attempt to connect before the database is ready. Configure connection resilience (<code>EnableRetryOnFailure</code>) in <code>TaskDbContext</code> to handle this smoothly.</p>
+</blockquote>
+<blockquote>
+<p class="has-line-data" data-line-start="192" data-line-end="194">[!TIP]<br>
+<strong>Stop and clean up containers</strong>:</p>
+<pre><code class="has-line-data language-bash" data-line-start="195" data-line-end="197">docker-compose down -v
+</code></pre>
+<p class="has-line-data" data-line-start="197" data-line-end="198">The <code>-v</code> flag deletes attached database volumes if you want a fresh start.</p>
+</blockquote>
+
+</body>
+</html>

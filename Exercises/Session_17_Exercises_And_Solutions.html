@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Untitled Document.md</title>
+  <style>
+  @import url("https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.9.0-alpha2/katex.min.css");
+
+  body {
+    font-family: Georgia, Cambria, serif;
+    font-size: 14px;
+    line-height: 1.7;
+    color: #373D49;
+    max-width: 800px;
+    margin: 0 auto;
+    padding: 2rem;
+  }
+  h1, h2, h3, h4, h5, h6 {
+    font-family: "Source Sans Pro", "Helvetica Neue", Helvetica, Arial, sans-serif;
+    font-weight: 600;
+    margin-top: 1.5em;
+    margin-bottom: 0.5em;
+  }
+  h1 { font-size: 2em; }
+  h2 { font-size: 1.5em; }
+  h3 { font-size: 1.25em; }
+  a { color: #35D7BB; text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  code {
+    font-family: "Ubuntu Mono", Monaco, monospace;
+    background: #F5F7FA;
+    padding: 0.2em 0.4em;
+    border-radius: 3px;
+  }
+  pre {
+    background: #F5F7FA;
+    padding: 1em;
+    border-radius: 3px;
+    overflow-x: auto;
+  }
+  .hljs {
+    display: block;
+    overflow-x: auto;
+    padding: 0;
+    color: #333;
+  }
+  pre code { background: none; padding: 0; }
+  blockquote {
+    border-left: 3px solid #A0AABF;
+    padding-left: 1em;
+    margin-left: 0;
+    font-style: italic;
+    color: #666;
+  }
+  table {
+    border-collapse: collapse;
+    width: 100%;
+  }
+  th, td {
+    border: 1px solid #E8E8E8;
+    padding: 0.5em;
+    text-align: left;
+  }
+  th {
+    background: #F5F7FA;
+    font-weight: 600;
+  }
+  #preview .table {
+    width: auto;
+  }
+  img {
+    max-width: 100%;
+    height: auto;
+  }
+  .katex-display {
+    overflow-x: auto;
+    overflow-y: hidden;
+  }
+</style>
+</head>
+<body id="preview">
+<h1 class="code-line has-line-data" data-line-start="0" data-line-end="1"><a id="Session_17_Practical_Exercises_Solutions_0"></a>Session 17: Practical Exercises &amp; Solutions</h1>
+<h2 class="code-line has-line-data" data-line-start="1" data-line-end="2"><a id="Swagger_OpenAPI_Postman_Client_Integration_Fresher_Beginner_Guide_1"></a>Swagger / OpenAPI, Postman &amp; Client Integration (Fresher / Beginner Guide)</h2>
+<hr>
+<h3 class="code-line has-line-data" data-line-start="5" data-line-end="6"><a id="Overview_Learning_Goals_5"></a>Overview &amp; Learning Goals</h3>
+<p class="has-line-data" data-line-start="6" data-line-end="7">In this session, you learned how to document, test, and expose your API to frontend developers. You will configure <strong>Swagger (OpenAPI)</strong> with JWT Bearer authorization support, add <strong>XML Documentation Comments</strong>, automate testing workflows with <strong>Postman Collections and Environment Variables</strong>, and consume the API from an <strong>Angular Frontend Service</strong>.</p>
+<p class="has-line-data" data-line-start="8" data-line-end="9">By completing these exercises, you will:</p>
+<ol>
+<li class="has-line-data" data-line-start="9" data-line-end="10">Configure Swagger UI with an “Authorize” button so developers can test JWT-protected endpoints directly from the browser.</li>
+<li class="has-line-data" data-line-start="10" data-line-end="11">Enable XML documentation comments so descriptions appear automatically inside Swagger UI.</li>
+<li class="has-line-data" data-line-start="11" data-line-end="12">Build a Postman automation script that extracts the JWT token from the login response and saves it as an environment variable (<code>{{token}}</code>).</li>
+<li class="has-line-data" data-line-start="12" data-line-end="14">Write an Angular TypeScript client service and HTTP interceptor to communicate with TaskMaster API.</li>
+</ol>
+<hr>
+<h3 class="code-line has-line-data" data-line-start="16" data-line-end="17"><a id="Exercise_1_Swagger_UI_with_JWT_Bearer_XML_Comments_16"></a>Exercise 1: Swagger UI with JWT Bearer &amp; XML Comments</h3>
+<h4 class="code-line has-line-data" data-line-start="18" data-line-end="19"><a id="StepbyStep_Instructions_18"></a>Step-by-Step Instructions</h4>
+<ol>
+<li class="has-line-data" data-line-start="19" data-line-end="26">In your <code>.csproj</code> file, enable XML documentation output:<pre><code class="has-line-data language-xml" data-line-start="21" data-line-end="26"><span class="hljs-tag">&lt;<span class="hljs-name">PropertyGroup</span>&gt;</span>
+    <span class="hljs-tag">&lt;<span class="hljs-name">GenerateDocumentationFile</span>&gt;</span>true<span class="hljs-tag">&lt;/<span class="hljs-name">GenerateDocumentationFile</span>&gt;</span>
+    <span class="hljs-tag">&lt;<span class="hljs-name">NoWarn</span>&gt;</span>$(NoWarn);1591<span class="hljs-tag">&lt;/<span class="hljs-name">NoWarn</span>&gt;</span> <span class="hljs-comment">&lt;!-- Suppresses missing comment warnings on trivial classes --&gt;</span>
+<span class="hljs-tag">&lt;/<span class="hljs-name">PropertyGroup</span>&gt;</span>
+</code></pre>
+</li>
+<li class="has-line-data" data-line-start="26" data-line-end="28">Configure <code>builder.Services.AddSwaggerGen(...)</code> in <code>Program.cs</code>.</li>
+</ol>
+<h4 class="code-line has-line-data" data-line-start="28" data-line-end="29"><a id="Complete_Working_Solution_Programcs_28"></a>Complete Working Solution (<code>Program.cs</code>)</h4>
+<pre><code class="has-line-data language-csharp" data-line-start="31" data-line-end="110"><span class="hljs-keyword">using</span> System.Reflection;
+<span class="hljs-keyword">using</span> Microsoft.OpenApi.Models;
+
+<span class="hljs-keyword">var</span> builder = WebApplication.CreateBuilder(<span class="hljs-keyword">args</span>);
+
+builder.Services.AddControllers();
+builder.Services.AddEndpointsApiExplorer();
+
+<span class="hljs-comment">// Configure Swagger UI with JWT Bearer Definition &amp; XML Docs</span>
+builder.Services.AddSwaggerGen(c =&gt;
+{
+    c.SwaggerDoc(<span class="hljs-string">&quot;v1&quot;</span>, <span class="hljs-keyword">new</span> OpenApiInfo
+    {
+        Title = <span class="hljs-string">&quot;TaskMaster API&quot;</span>,
+        Version = <span class="hljs-string">&quot;v1&quot;</span>,
+        Description = <span class="hljs-string">&quot;Enterprise Task Management REST API built with ASP.NET Core and EF Core&quot;</span>,
+        Contact = <span class="hljs-keyword">new</span> OpenApiContact
+        {
+            Name = <span class="hljs-string">&quot;TaskMaster Engineering Team&quot;</span>,
+            Email = <span class="hljs-string">&quot;support@taskmaster.com&quot;</span>
+        }
+    });
+
+    <span class="hljs-comment">// 1. Add JWT Authentication Definition</span>
+    c.AddSecurityDefinition(<span class="hljs-string">&quot;Bearer&quot;</span>, <span class="hljs-keyword">new</span> OpenApiSecurityScheme
+    {
+        Description = <span class="hljs-string">&quot;JWT Authorization header using the Bearer scheme.\r\n\r\n&quot;</span> +
+                      <span class="hljs-string">&quot;Enter &#x27;Bearer&#x27; [space] and then your token in the text input below.\r\n\r\n&quot;</span> +
+                      <span class="hljs-string">&quot;Example: \&quot;Bearer eyJhbGciOi...\&quot;&quot;</span>,
+        Name = <span class="hljs-string">&quot;Authorization&quot;</span>,
+        In = ParameterLocation.Header,
+        Type = SecuritySchemeType.ApiKey,
+        Scheme = <span class="hljs-string">&quot;Bearer&quot;</span>
+    });
+
+    <span class="hljs-comment">// 2. Enforce Bearer token requirement globally in Swagger</span>
+    c.AddSecurityRequirement(<span class="hljs-keyword">new</span> OpenApiSecurityRequirement
+    {
+        {
+            <span class="hljs-keyword">new</span> OpenApiSecurityScheme
+            {
+                Reference = <span class="hljs-keyword">new</span> OpenApiReference
+                {
+                    Type = ReferenceType.SecurityScheme,
+                    Id = <span class="hljs-string">&quot;Bearer&quot;</span>
+                }
+            },
+            Array.Empty&lt;<span class="hljs-built_in">string</span>&gt;()
+        }
+    });
+
+    <span class="hljs-comment">// 3. Include XML Documentation Comments</span>
+    <span class="hljs-keyword">var</span> xmlFile = <span class="hljs-string">$&quot;<span class="hljs-subst">{Assembly.GetExecutingAssembly().GetName().Name}</span>.xml&quot;</span>;
+    <span class="hljs-keyword">var</span> xmlPath = Path.Combine(AppContext.BaseDirectory, xmlFile);
+    <span class="hljs-keyword">if</span> (File.Exists(xmlPath))
+    {
+        c.IncludeXmlComments(xmlPath);
+    }
+});
+
+<span class="hljs-keyword">var</span> app = builder.Build();
+
+<span class="hljs-keyword">if</span> (app.Environment.IsDevelopment())
+{
+    app.UseSwagger();
+    app.UseSwaggerUI(c =&gt;
+    {
+        c.SwaggerEndpoint(<span class="hljs-string">&quot;/swagger/v1/swagger.json&quot;</span>, <span class="hljs-string">&quot;TaskMaster API v1&quot;</span>);
+        c.DocumentTitle = <span class="hljs-string">&quot;TaskMaster API Documentation&quot;</span>;
+    });
+}
+
+app.UseHttpsRedirection();
+app.UseAuthentication();
+app.UseAuthorization();
+app.MapControllers();
+
+app.Run();
+</code></pre>
+<h4 class="code-line has-line-data" data-line-start="111" data-line-end="112"><a id="Documenting_Controller_Actions_with_XML_Comments_111"></a>Documenting Controller Actions with XML Comments</h4>
+<pre><code class="has-line-data language-csharp" data-line-start="113" data-line-end="130"><span class="hljs-comment"><span class="hljs-doctag">///</span> <span class="hljs-doctag">&lt;summary&gt;</span></span>
+<span class="hljs-comment"><span class="hljs-doctag">///</span> Retrieves a specific task by its unique numeric identifier.</span>
+<span class="hljs-comment"><span class="hljs-doctag">///</span> <span class="hljs-doctag">&lt;/summary&gt;</span></span>
+<span class="hljs-comment"><span class="hljs-doctag">///</span> <span class="hljs-doctag">&lt;param name=&quot;id&quot;&gt;</span>The unique ID of the task to retrieve.<span class="hljs-doctag">&lt;/param&gt;</span></span>
+<span class="hljs-comment"><span class="hljs-doctag">///</span> <span class="hljs-doctag">&lt;param name=&quot;ct&quot;&gt;</span>Cancellation token for aborting the database request.<span class="hljs-doctag">&lt;/param&gt;</span></span>
+<span class="hljs-comment"><span class="hljs-doctag">///</span> <span class="hljs-doctag">&lt;returns&gt;</span>The requested Task DTO if found.<span class="hljs-doctag">&lt;/returns&gt;</span></span>
+<span class="hljs-comment"><span class="hljs-doctag">///</span> <span class="hljs-doctag">&lt;response code=&quot;200&quot;&gt;</span>Returns the task details successfully.<span class="hljs-doctag">&lt;/response&gt;</span></span>
+<span class="hljs-comment"><span class="hljs-doctag">///</span> <span class="hljs-doctag">&lt;response code=&quot;404&quot;&gt;</span>If no task with the specified ID exists.<span class="hljs-doctag">&lt;/response&gt;</span></span>
+[<span class="hljs-meta">HttpGet(<span class="hljs-string">&quot;{id:int}&quot;</span>)</span>]
+[<span class="hljs-meta">ProducesResponseType(typeof(TaskResponseDto), StatusCodes.Status200OK)</span>]
+[<span class="hljs-meta">ProducesResponseType(StatusCodes.Status404NotFound)</span>]
+<span class="hljs-keyword">public</span> <span class="hljs-keyword">async</span> Task&lt;ActionResult&lt;TaskResponseDto&gt;&gt; GetById(<span class="hljs-built_in">int</span> id, CancellationToken ct)
+{
+    <span class="hljs-keyword">var</span> task = <span class="hljs-keyword">await</span> _taskService.GetTaskByIdAsync(id, ct);
+    <span class="hljs-keyword">return</span> task <span class="hljs-keyword">is</span> <span class="hljs-keyword">not</span> <span class="hljs-literal">null</span> ? Ok(task) : NotFound();
+}
+</code></pre>
+<hr>
+<h3 class="code-line has-line-data" data-line-start="133" data-line-end="134"><a id="Exercise_2_Postman_Collection_Token_Automation_Script_133"></a>Exercise 2: Postman Collection &amp; Token Automation Script</h3>
+<h4 class="code-line has-line-data" data-line-start="135" data-line-end="136"><a id="RealWorld_Scenario_135"></a>Real-World Scenario</h4>
+<p class="has-line-data" data-line-start="136" data-line-end="137">Manually copying and pasting JWT tokens between Postman requests is slow and prone to errors. Using Postman’s <strong>Tests Script</strong>, we can automatically extract the token upon login and store it in an environment variable <code>{{token}}</code>.</p>
+<h4 class="code-line has-line-data" data-line-start="138" data-line-end="139"><a id="StepbyStep_Setup_138"></a>Step-by-Step Setup</h4>
+<ol>
+<li class="has-line-data" data-line-start="139" data-line-end="140">In Postman, create an Environment called <code>TaskMaster-Local</code>.</li>
+<li class="has-line-data" data-line-start="140" data-line-end="141">Add a variable <code>baseUrl</code> with initial value <code>https://localhost:7001</code>.</li>
+<li class="has-line-data" data-line-start="141" data-line-end="142">Add a blank variable <code>token</code>.</li>
+<li class="has-line-data" data-line-start="142" data-line-end="144">In the <code>POST /api/auth/login</code> request, go to the <strong>Tests</strong> tab and paste the script below:</li>
+</ol>
+<h4 class="code-line has-line-data" data-line-start="144" data-line-end="145"><a id="Postman_Test_Script_Tests_tab_of_POST_apiauthlogin_144"></a>Postman Test Script (<code>Tests</code> tab of <code>POST /api/auth/login</code>)</h4>
+<pre><code class="has-line-data language-javascript" data-line-start="146" data-line-end="160"><span class="hljs-comment">// Check that login succeeded with HTTP 200</span>
+pm.<span class="hljs-title function_">test</span>(<span class="hljs-string">&quot;Status code is 200 OK&quot;</span>, <span class="hljs-keyword">function</span> (<span class="hljs-params"></span>) {
+    pm.<span class="hljs-property">response</span>.<span class="hljs-property">to</span>.<span class="hljs-property">have</span>.<span class="hljs-title function_">status</span>(<span class="hljs-number">200</span>);
+});
+
+<span class="hljs-comment">// Extract JWT token from JSON response and set environment variable</span>
+<span class="hljs-keyword">const</span> responseJson = pm.<span class="hljs-property">response</span>.<span class="hljs-title function_">json</span>();
+<span class="hljs-keyword">if</span> (responseJson &amp;&amp; responseJson.<span class="hljs-property">token</span>) {
+    pm.<span class="hljs-property">environment</span>.<span class="hljs-title function_">set</span>(<span class="hljs-string">&quot;token&quot;</span>, responseJson.<span class="hljs-property">token</span>);
+    <span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-string">&quot;JWT Token successfully extracted and saved to environment variable!&quot;</span>);
+} <span class="hljs-keyword">else</span> {
+    <span class="hljs-variable language_">console</span>.<span class="hljs-title function_">error</span>(<span class="hljs-string">&quot;Token field missing from response!&quot;</span>);
+}
+</code></pre>
+<h4 class="code-line has-line-data" data-line-start="161" data-line-end="162"><a id="Configuring_Authentication_on_Collection_Level_161"></a>Configuring Authentication on Collection Level</h4>
+<ol>
+<li class="has-line-data" data-line-start="162" data-line-end="163">Right-click your Postman Collection <eq><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>→</mo></mrow><annotation encoding="application/x-tex">\rightarrow</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.3669em;"></span><span class="mrel">→</span></span></span></span></eq> <strong>Edit</strong> <eq><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>→</mo></mrow><annotation encoding="application/x-tex">\rightarrow</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.3669em;"></span><span class="mrel">→</span></span></span></span></eq> <strong>Authorization</strong>.</li>
+<li class="has-line-data" data-line-start="163" data-line-end="164">Type: <strong>Bearer Token</strong>.</li>
+<li class="has-line-data" data-line-start="164" data-line-end="165">Token: <code>{{token}}</code>.</li>
+<li class="has-line-data" data-line-start="165" data-line-end="167">Now, all requests in the collection automatically inherit this token without manual setup!</li>
+</ol>
+<hr>
+<h3 class="code-line has-line-data" data-line-start="169" data-line-end="170"><a id="Exercise_3_Angular_Frontend_Client_Integration_169"></a>Exercise 3: Angular Frontend Client Integration</h3>
+<h4 class="code-line has-line-data" data-line-start="171" data-line-end="172"><a id="Complete_Working_Solution_taskapiservicets_authinterceptorts_171"></a>Complete Working Solution (<code>task-api.service.ts</code> &amp; <code>auth.interceptor.ts</code>)</h4>
+<h5 class="code-line has-line-data" data-line-start="173" data-line-end="174"><a id="srcappinterceptorsauthinterceptorts_173"></a><code>src/app/interceptors/auth.interceptor.ts</code></h5>
+<pre><code class="has-line-data language-typescript" data-line-start="175" data-line-end="194"><span class="hljs-keyword">import</span> { <span class="hljs-title class_">HttpInterceptorFn</span> } <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;@angular/common/http&#x27;</span>;
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">const</span> <span class="hljs-attr">authInterceptor</span>: <span class="hljs-title class_">HttpInterceptorFn</span> = <span class="hljs-function">(<span class="hljs-params">req, next</span>) =&gt;</span> {
+  <span class="hljs-comment">// Retrieve token stored in localStorage</span>
+  <span class="hljs-keyword">const</span> token = <span class="hljs-variable language_">localStorage</span>.<span class="hljs-title function_">getItem</span>(<span class="hljs-string">&#x27;taskmaster_token&#x27;</span>);
+
+  <span class="hljs-comment">// If token exists, clone the request and attach the Authorization header</span>
+  <span class="hljs-keyword">if</span> (token) {
+    <span class="hljs-keyword">const</span> authReq = req.<span class="hljs-title function_">clone</span>({
+      <span class="hljs-attr">setHeaders</span>: {
+        <span class="hljs-title class_">Authorization</span>: <span class="hljs-string">`Bearer <span class="hljs-subst">${token}</span>`</span>
+      }
+    });
+    <span class="hljs-keyword">return</span> <span class="hljs-title function_">next</span>(authReq);
+  }
+
+  <span class="hljs-keyword">return</span> <span class="hljs-title function_">next</span>(req);
+};
+</code></pre>
+<h5 class="code-line has-line-data" data-line-start="195" data-line-end="196"><a id="srcappservicestaskapiservicets_195"></a><code>src/app/services/task-api.service.ts</code></h5>
+<pre><code class="has-line-data language-typescript" data-line-start="197" data-line-end="240"><span class="hljs-keyword">import</span> { <span class="hljs-title class_">Injectable</span> } <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;@angular/core&#x27;</span>;
+<span class="hljs-keyword">import</span> { <span class="hljs-title class_">HttpClient</span>, <span class="hljs-title class_">HttpParams</span> } <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;@angular/common/http&#x27;</span>;
+<span class="hljs-keyword">import</span> { <span class="hljs-title class_">Observable</span> } <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;rxjs&#x27;</span>;
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">interface</span> <span class="hljs-title class_">TaskDto</span> {
+  <span class="hljs-attr">id</span>: <span class="hljs-built_in">number</span>;
+  <span class="hljs-attr">title</span>: <span class="hljs-built_in">string</span>;
+  <span class="hljs-attr">description</span>?: <span class="hljs-built_in">string</span>;
+  <span class="hljs-attr">status</span>: <span class="hljs-built_in">string</span>;
+  <span class="hljs-attr">priority</span>: <span class="hljs-built_in">number</span>;
+  <span class="hljs-attr">dueDate</span>: <span class="hljs-built_in">string</span>;
+  <span class="hljs-attr">categoryName</span>: <span class="hljs-built_in">string</span>;
+}
+
+<span class="hljs-meta">@Injectable</span>({
+  <span class="hljs-attr">providedIn</span>: <span class="hljs-string">&#x27;root&#x27;</span>
+})
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">class</span> <span class="hljs-title class_">TaskApiService</span> {
+  <span class="hljs-keyword">private</span> <span class="hljs-keyword">readonly</span> apiUrl = <span class="hljs-string">&#x27;https://localhost:7001/api/tasks&#x27;</span>;
+
+  <span class="hljs-title function_">constructor</span>(<span class="hljs-params"><span class="hljs-keyword">private</span> <span class="hljs-attr">http</span>: <span class="hljs-title class_">HttpClient</span></span>) {}
+
+  <span class="hljs-title function_">getTasks</span>(<span class="hljs-attr">status</span>?: <span class="hljs-built_in">string</span>, <span class="hljs-attr">search</span>?: <span class="hljs-built_in">string</span>): <span class="hljs-title class_">Observable</span>&lt;<span class="hljs-title class_">TaskDto</span>[]&gt; {
+    <span class="hljs-keyword">let</span> params = <span class="hljs-keyword">new</span> <span class="hljs-title class_">HttpParams</span>();
+    <span class="hljs-keyword">if</span> (status) params = params.<span class="hljs-title function_">set</span>(<span class="hljs-string">&#x27;status&#x27;</span>, status);
+    <span class="hljs-keyword">if</span> (search) params = params.<span class="hljs-title function_">set</span>(<span class="hljs-string">&#x27;search&#x27;</span>, search);
+
+    <span class="hljs-keyword">return</span> <span class="hljs-variable language_">this</span>.<span class="hljs-property">http</span>.<span class="hljs-property">get</span>&lt;<span class="hljs-title class_">TaskDto</span>[]&gt;(<span class="hljs-variable language_">this</span>.<span class="hljs-property">apiUrl</span>, { params });
+  }
+
+  <span class="hljs-title function_">getTaskById</span>(<span class="hljs-attr">id</span>: <span class="hljs-built_in">number</span>): <span class="hljs-title class_">Observable</span>&lt;<span class="hljs-title class_">TaskDto</span>&gt; {
+    <span class="hljs-keyword">return</span> <span class="hljs-variable language_">this</span>.<span class="hljs-property">http</span>.<span class="hljs-property">get</span>&lt;<span class="hljs-title class_">TaskDto</span>&gt;(<span class="hljs-string">`<span class="hljs-subst">${<span class="hljs-variable language_">this</span>.apiUrl}</span>/<span class="hljs-subst">${id}</span>`</span>);
+  }
+
+  <span class="hljs-title function_">createTask</span>(<span class="hljs-attr">task</span>: <span class="hljs-title class_">Partial</span>&lt;<span class="hljs-title class_">TaskDto</span>&gt;): <span class="hljs-title class_">Observable</span>&lt;<span class="hljs-title class_">TaskDto</span>&gt; {
+    <span class="hljs-keyword">return</span> <span class="hljs-variable language_">this</span>.<span class="hljs-property">http</span>.<span class="hljs-property">post</span>&lt;<span class="hljs-title class_">TaskDto</span>&gt;(<span class="hljs-variable language_">this</span>.<span class="hljs-property">apiUrl</span>, task);
+  }
+
+  <span class="hljs-title function_">deleteTask</span>(<span class="hljs-attr">id</span>: <span class="hljs-built_in">number</span>): <span class="hljs-title class_">Observable</span>&lt;<span class="hljs-built_in">void</span>&gt; {
+    <span class="hljs-keyword">return</span> <span class="hljs-variable language_">this</span>.<span class="hljs-property">http</span>.<span class="hljs-property">delete</span>&lt;<span class="hljs-built_in">void</span>&gt;(<span class="hljs-string">`<span class="hljs-subst">${<span class="hljs-variable language_">this</span>.apiUrl}</span>/<span class="hljs-subst">${id}</span>`</span>);
+  }
+}
+</code></pre>
+<hr>
+<h3 class="code-line has-line-data" data-line-start="243" data-line-end="244"><a id="LinebyLine_Beginner_Explanation_243"></a>Line-by-Line Beginner Explanation</h3>
+<ul>
+<li class="has-line-data" data-line-start="244" data-line-end="245"><strong><code>c.AddSecurityDefinition(&quot;Bearer&quot;, ...)</code></strong>: Instructs Swagger to display the green “Authorize” button at the top of the Swagger UI page.</li>
+<li class="has-line-data" data-line-start="245" data-line-end="246"><strong><code>pm.environment.set(&quot;token&quot;, responseJson.token)</code></strong>: Saves the token directly into Postman’s variable store so subsequent API calls use <code>Authorization: Bearer {{token}}</code> automatically.</li>
+<li class="has-line-data" data-line-start="246" data-line-end="248"><strong><code>HttpInterceptorFn</code></strong>: Modern functional HTTP interceptor in Angular 16+ that automatically injects the JWT bearer token into every outgoing HTTP request header.</li>
+</ul>
+<hr>
+<h3 class="code-line has-line-data" data-line-start="250" data-line-end="251"><a id="Common_Beginner_Mistakes_Pro_Tips_250"></a>Common Beginner Mistakes &amp; Pro Tips</h3>
+<blockquote>
+<p class="has-line-data" data-line-start="252" data-line-end="255">[!WARNING]<br>
+<strong>Swagger “Bearer” Prefix in the Dialog</strong>:<br>
+If your security scheme specifies <code>Type = SecuritySchemeType.ApiKey</code>, you must enter <code>Bearer &lt;your_token&gt;</code> in the Swagger UI input field. If you only paste the token without the word <code>Bearer </code>, requests will fail with <code>401 Unauthorized</code>.</p>
+</blockquote>
+<blockquote>
+<p class="has-line-data" data-line-start="256" data-line-end="259">[!IMPORTANT]<br>
+<strong>Do not forget XML Comments generation in <code>.csproj</code></strong>:<br>
+If <code>&lt;GenerateDocumentationFile&gt;true&lt;/GenerateDocumentationFile&gt;</code> is missing from <code>.csproj</code>, the XML file will not exist on disk, causing Swagger to ignore your <code>/// &lt;summary&gt;</code> tags.</p>
+</blockquote>
+<blockquote>
+<p class="has-line-data" data-line-start="260" data-line-end="262">[!TIP]<br>
+<strong>Use Postman Pre-request scripts</strong>: You can write scripts that generate dynamic test data (like random emails or timestamps) before each request executes!</p>
+</blockquote>
+
+</body>
+</html>
