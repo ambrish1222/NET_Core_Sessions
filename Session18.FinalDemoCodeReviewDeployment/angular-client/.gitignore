@@ -1,0 +1,4 @@
+# Dependencies and build/CLI output
+/node_modules
+/dist
+/.angular
