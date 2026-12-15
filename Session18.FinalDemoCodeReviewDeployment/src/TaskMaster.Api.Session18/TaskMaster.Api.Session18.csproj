@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>TaskMaster.Api</RootNamespace>
+    <UserSecretsId>taskmaster-session18-security</UserSecretsId>
+
+    <!-- Session 17 (slides 7-8): the /// comments in the code become the summaries and descriptions in Swagger UI.
+         CS1591 ("missing XML comment") is silenced: not every public member needs one. scripts/api-docs-check.py
+         checks the ones that matter (every endpoint and every DTO property). -->
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);1591</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore" Version="10.0.0" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="10.0.0" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Tools" Version="10.0.0">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+
+    <!-- New in Session 13 (slide 10). Keep it on the same major version as your .NET version. -->
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.0" />
+
+    <!-- Slides 4-6: Swagger tooling = OpenAPI document generator + Swagger UI. See the README ("OpenAPI in .NET 10") for AddOpenApi. -->
+    <PackageReference Include="Swashbuckle.AspNetCore" Version="6.9.0" />
+  </ItemGroup>
+
+</Project>
