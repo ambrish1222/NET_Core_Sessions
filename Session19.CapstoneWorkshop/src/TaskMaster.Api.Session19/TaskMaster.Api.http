@@ -1,0 +1,69 @@
+### Session 18 | Final demo: the requests of the recommended demo flow (slide 6), same as the Postman collection in postman/.
+### Run the API in Development first (dotnet run --launch-profile http). Swagger UI: http://localhost:5080/swagger
+
+@baseUrl = http://localhost:5080
+
+### 1. The OpenAPI document itself (slides 4-5): the machine-readable contract that Swagger UI renders
+GET {{baseUrl}}/swagger/v1/swagger.json
+
+### 2. Health (slide 16, step 1)
+GET {{baseUrl}}/health/live
+
+### 3. Login (step 2). The token is reused below.
+# @name login
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{ "username": "meera", "password": "User@1234" }
+
+###
+@token = {{login.response.body.accessToken}}
+
+### 4. List (step 3)
+GET {{baseUrl}}/api/tasks?pageNumber=1&pageSize=5
+Authorization: Bearer {{token}}
+
+### 5. Create (step 4) -> 201 + Location header
+# @name created
+POST {{baseUrl}}/api/tasks
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "title": "From the .http file", "priority": "High" }
+
+###
+@taskId = {{created.response.body.id}}
+@rowVersion = {{created.response.body.rowVersion}}
+
+### 6. Get it (step 5)
+GET {{baseUrl}}/api/tasks/{{taskId}}
+Authorization: Bearer {{token}}
+
+### 7. Update it (step 6) -> 204
+PUT {{baseUrl}}/api/tasks/{{taskId}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "title": "From the .http file (updated)", "priority": "Medium", "status": "InProgress", "rowVersion": "{{rowVersion}}" }
+
+### 8. Delete as a normal user -> 403 (slide 17): a valid token without the tasks.delete permission
+DELETE {{baseUrl}}/api/tasks/{{taskId}}
+Authorization: Bearer {{token}}
+
+### 9. Negative: no title -> 400 problem+json with an "errors" object
+POST {{baseUrl}}/api/tasks
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "priority": "Low" }
+
+### 10. Negative: missing task -> 404
+GET {{baseUrl}}/api/tasks/999999
+Authorization: Bearer {{token}}
+
+### 11. Negative: no token -> 401
+GET {{baseUrl}}/api/tasks
+
+### 12. Who am I? Look at "permissions": that is what the 403 above was checking.
+GET {{baseUrl}}/api/auth/me
+Authorization: Bearer {{token}}

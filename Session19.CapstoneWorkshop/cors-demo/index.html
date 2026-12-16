@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TaskMaster: CORS + JWT demo</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 46rem; margin: 2rem auto; padding: 0 1rem; }
+  button { margin: .25rem .25rem .25rem 0; }
+  pre { background: #f4f4f4; padding: .75rem; overflow: auto; }
+  .ok { color: #0a6b2d; } .bad { color: #b00020; }
+</style>
+</head>
+<body>
+<h1>CORS + JWT, no Angular needed</h1>
+<p>Slide 20: Angular and the API run on different origins, CORS must allow that origin, the browser sends the Authorization
+header, the API validates the JWT, and authorization decides. This page lets you watch all four with plain <code>fetch</code>.</p>
+<p>Run it from <strong>http://localhost:4200</strong> (the origin the API allows in Development):
+<code>python3 -m http.server 4200</code> in this folder. Opened as a file or from another port, the browser will block the calls: that is CORS working.</p>
+
+<p>API: <input id="api" value="http://localhost:5080" size="28">
+User: <input id="user" value="meera" size="8"> Password: <input id="pass" type="password" value="User@1234" size="10"></p>
+
+<button id="login">1. Log in</button>
+<button id="list">2. GET /api/tasks</button>
+<button id="create">3. POST a task</button>
+<button id="invalid">4. POST without a title (400)</button>
+<button id="delete">5. DELETE task 1 as a normal user (403)</button>
+<button id="notoken">6. GET without token (401)</button>
+
+<p>Open the browser's <strong>Network</strong> tab: you will see a preflight <code>OPTIONS</code> request before each call that has an
+Authorization or Content-Type: application/json header, and <code>Access-Control-Allow-Origin</code> in the answers.</p>
+<pre id="out">Press a button.</pre>
+
+<script>
+  // The token lives in this variable only. It is gone when the page is closed; it is never put in localStorage.
+  let token = null;
+  const $ = id => document.getElementById(id);
+  const out = $("out");
+
+  async function call(label, path, options = {}) {
+    const headers = { ...(options.headers || {}) };
+    if (token && !options.noToken) headers["Authorization"] = "Bearer " + token;
+    if (options.body) headers["Content-Type"] = "application/json";
+    try {
+      const response = await fetch($("api").value + path, { method: options.method || "GET", headers, body: options.body });
+      const text = await response.text();
+      const trace = response.headers.get("X-Trace-Id");   // readable only because the API exposes it through CORS
+      out.textContent = `${label}\n${response.status} ${response.statusText}\nContent-Type: ${response.headers.get("Content-Type")}\n` +
+        `X-Trace-Id: ${trace}\n\n${pretty(text)}`;
+      return { response, text };
+    } catch (error) {
+      // fetch rejects (instead of returning a status) when the browser blocks the call: CORS, or the API is down.
+      out.textContent = `${label}\nNO ANSWER: ${error}\n\nLook at the console and the Network tab. "blocked by CORS policy" means this ` +
+        `origin (${location.origin}) is not in Cors:AllowedOrigins, or the API is not running.`;
+    }
+  }
+  const pretty = text => { try { return JSON.stringify(JSON.parse(text), null, 2); } catch { return text; } };
+
+  $("login").onclick = async () => {
+    const result = await call("POST /api/auth/login", "/api/auth/login", {
+      method: "POST", noToken: true,
+      body: JSON.stringify({ username: $("user").value, password: $("pass").value })
+    });
+    if (result?.response.ok) {
+      token = JSON.parse(result.text).accessToken;
+      out.textContent += "\n\n(the token is kept in memory and used by the next buttons; it is not shown here)";
+      out.textContent = out.textContent.replace(token, "<token hidden>");
+    }
+  };
+  $("list").onclick = () => call("GET /api/tasks?pageSize=5", "/api/tasks?pageSize=5");
+  $("create").onclick = () => call("POST /api/tasks", "/api/tasks", { method: "POST", body: JSON.stringify({ title: "From the CORS demo", priority: "Low" }) });
+  $("invalid").onclick = () => call("POST /api/tasks without a title", "/api/tasks", { method: "POST", body: JSON.stringify({ priority: "Low" }) });
+  $("delete").onclick = () => call("DELETE /api/tasks/1", "/api/tasks/1", { method: "DELETE" });
+  $("notoken").onclick = () => call("GET /api/tasks without a token", "/api/tasks", { noToken: true });
+</script>
+</body>
+</html>

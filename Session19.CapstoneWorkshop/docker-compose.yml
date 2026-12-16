@@ -1,0 +1,53 @@
+# Session 18: SQL Server + the API as a container. Two ways to use this file:
+#
+#   1) Only the database, while you run the API from Visual Studio / dotnet run (what Sessions 10-17 did):
+#        docker compose up -d sqlserver
+#      then:  export ConnectionStrings__Default="Server=localhost,1433;Database=TaskMasterDb;User Id=sa;Password=<SQL_SA_PASSWORD>;TrustServerCertificate=True;"
+#
+#   2) The whole stack as a deployment rehearsal (slide 15: build, configure, migrate, run, smoke test):
+#        cp .env.example .env            # then edit the values
+#        ./scripts/apply-migrations.sh   # creates/updates the database with an EF Core migration bundle
+#        docker compose --profile app up -d --build
+#        ./scripts/smoke-test.sh http://localhost:8080
+#
+# The API container runs in the Staging environment here (demo users can be seeded, Swagger is on). Production uses
+# ASPNETCORE_ENVIRONMENT=Production and the values of YOUR hosting platform, never this file.
+services:
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: taskmaster-sql
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_PID: "Developer"
+      MSSQL_SA_PASSWORD: "${SQL_SA_PASSWORD:?copy .env.example to .env first}"
+    ports:
+      - "1433:1433"
+    volumes:
+      - sqlserver-data:/var/opt/mssql
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -Q \"SELECT 1\" || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+
+  api:
+    profiles: ["app"]
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: taskmaster-api
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+    ports:
+      - "${API_PORT:-8080}:8080"
+    environment:
+      ASPNETCORE_ENVIRONMENT: "Staging"
+      ConnectionStrings__Default: "Server=sqlserver,1433;Database=TaskMasterDb;User Id=sa;Password=${SQL_SA_PASSWORD};TrustServerCertificate=True;"
+      Jwt__SigningKey: "${JWT_SIGNING_KEY:?copy .env.example to .env first}"
+      Cors__AllowedOrigins__0: "${CORS_ORIGIN:-http://localhost:4200}"
+      Seed__Enabled: "true"            # demo users + tasks for the rehearsal (slide 5). Never in production.
+
+volumes:
+  sqlserver-data:
