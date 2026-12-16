@@ -1,0 +1,122 @@
+# Session 18 (slide 16): the CI/CD flow as a pipeline.
+#   push -> build -> unit tests -> integration/API tests -> publish -> (deploy -> smoke test -> monitor)
+# The first five steps run on every push and pull request. Deploy runs only for main, only after the tests pass, and
+# waits for approval of the "staging" environment (configure the approval in GitHub: Settings > Environments).
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+  SOLUTION: TaskMaster.Api.Session20.slnx
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    services:
+      # Integration tests need a real SQL Server (slide 12: "dotnet test passes before the demo").
+      sqlserver:
+        image: mcr.microsoft.com/mssql/server:2022-latest
+        env:
+          ACCEPT_EULA: "Y"
+          MSSQL_PID: Developer
+          MSSQL_SA_PASSWORD: Ci-Only-Passw0rd!
+        ports:
+          - 1433:1433
+        options: >-
+          --health-cmd "/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P 'Ci-Only-Passw0rd!' -Q 'SELECT 1'"
+          --health-interval 10s --health-timeout 5s --health-retries 12 --health-start-period 20s
+    env:
+      # The database name MUST contain "Test": the tests drop and recreate it.
+      TASKMASTER_TEST_DB: "Server=localhost,1433;Database=TaskMasterDbTests;User Id=sa;Password=Ci-Only-Passw0rd!;TrustServerCertificate=True;"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Restore
+        run: dotnet restore $SOLUTION
+
+      - name: Build (warnings are visible, errors stop the pipeline)
+        run: dotnet build $SOLUTION --configuration Release --no-restore
+
+      - name: Unit tests (no database)
+        run: dotnet test $SOLUTION --configuration Release --no-build --filter "Category=Unit" --logger "trx;LogFileName=unit.trx"
+
+      - name: Integration / API tests (SQL Server service container)
+        run: dotnet test $SOLUTION --configuration Release --no-build --filter "Category=Integration" --logger "trx;LogFileName=integration.trx"
+
+      - name: Publish the API
+        run: dotnet publish src/TaskMaster.Api.Session20/TaskMaster.Api.Session20.csproj --configuration Release --no-build --output artifacts/api
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: taskmaster-api
+          path: artifacts/api
+          retention-days: 14
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: test-results
+          path: "**/TestResults/*.trx"
+
+  docker-image:
+    needs: build-and-test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the container image (it only contains the published API; no secrets)
+        run: docker build --tag taskmaster-api:${{ github.sha }} .
+      # Pushing to a registry depends on where you host (GitHub Container Registry, Azure Container Registry, ...).
+      # Add the login + push steps for YOUR registry here.
+
+  deploy-staging:
+    # Runs for main only, and the "staging" environment can require a reviewer's approval.
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    needs: [build-and-test, docker-image]
+    runs-on: ubuntu-latest
+    environment: staging
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: taskmaster-api
+          path: artifacts/api
+
+      # 1. Apply database migrations as their OWN controlled step, before the new version starts (slide 15).
+      #    Needs the secret STAGING_DB_CONNECTION (repository/environment secret, never in the repository).
+      # - uses: actions/setup-dotnet@v4
+      #   with: { dotnet-version: 10.0.x }
+      # - run: dotnet tool install --global dotnet-ef && ./scripts/apply-migrations.sh
+      #   env: { ConnectionStrings__Default: "${{ secrets.STAGING_DB_CONNECTION }}" }
+
+      # 2. Deploy the published API (artifacts/api) or the image to your hosting target. This depends on the host
+      #    (Azure App Service, a VM with systemd/IIS, a container platform). Settings go in as environment variables:
+      #    ASPNETCORE_ENVIRONMENT=Staging, ConnectionStrings__Default, Jwt__SigningKey, Cors__AllowedOrigins__0
+      - name: Deploy
+        run: echo "Replace this step with the deployment command of your hosting platform."
+
+  smoke-test-staging:
+    needs: deploy-staging
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # Set the repository variable STAGING_API_URL (for example https://taskmaster-uat.example.com) and the secrets
+      # SMOKE_USER, SMOKE_PASSWORD, SMOKE_ADMIN_USER, SMOKE_ADMIN_PASSWORD (dedicated smoke-test accounts).
+      - name: Smoke test (slide 17)
+        env:
+          SMOKE_USER: ${{ secrets.SMOKE_USER }}
+          SMOKE_PASSWORD: ${{ secrets.SMOKE_PASSWORD }}
+          SMOKE_ADMIN_USER: ${{ secrets.SMOKE_ADMIN_USER }}
+          SMOKE_ADMIN_PASSWORD: ${{ secrets.SMOKE_ADMIN_PASSWORD }}
+        run: ./scripts/smoke-test.sh "${{ vars.STAGING_API_URL }}"

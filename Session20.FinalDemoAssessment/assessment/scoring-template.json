@@ -1,0 +1,11 @@
+{
+  "_student": "Student name",
+  "_note": "Marks are 0-100 per criterion (see rubric.md). scripts/score.py applies the weights of slide 19 and prints the total.",
+  "architecture_code_quality": 0,
+  "api_database_implementation": 0,
+  "security": 0,
+  "testing": 0,
+  "frontend_integration": 0,
+  "demo_explanation": 0,
+  "problem_solving_qa": 0
+}
