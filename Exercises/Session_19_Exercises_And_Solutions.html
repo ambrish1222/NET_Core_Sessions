@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Untitled Document.md</title>
+  <style>
+  @import url("https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.9.0-alpha2/katex.min.css");
+
+  body {
+    font-family: Georgia, Cambria, serif;
+    font-size: 14px;
+    line-height: 1.7;
+    color: #373D49;
+    max-width: 800px;
+    margin: 0 auto;
+    padding: 2rem;
+  }
+  h1, h2, h3, h4, h5, h6 {
+    font-family: "Source Sans Pro", "Helvetica Neue", Helvetica, Arial, sans-serif;
+    font-weight: 600;
+    margin-top: 1.5em;
+    margin-bottom: 0.5em;
+  }
+  h1 { font-size: 2em; }
+  h2 { font-size: 1.5em; }
+  h3 { font-size: 1.25em; }
+  a { color: #35D7BB; text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  code {
+    font-family: "Ubuntu Mono", Monaco, monospace;
+    background: #F5F7FA;
+    padding: 0.2em 0.4em;
+    border-radius: 3px;
+  }
+  pre {
+    background: #F5F7FA;
+    padding: 1em;
+    border-radius: 3px;
+    overflow-x: auto;
+  }
+  .hljs {
+    display: block;
+    overflow-x: auto;
+    padding: 0;
+    color: #333;
+  }
+  pre code { background: none; padding: 0; }
+  blockquote {
+    border-left: 3px solid #A0AABF;
+    padding-left: 1em;
+    margin-left: 0;
+    font-style: italic;
+    color: #666;
+  }
+  table {
+    border-collapse: collapse;
+    width: 100%;
+  }
+  th, td {
+    border: 1px solid #E8E8E8;
+    padding: 0.5em;
+    text-align: left;
+  }
+  th {
+    background: #F5F7FA;
+    font-weight: 600;
+  }
+  #preview .table {
+    width: auto;
+  }
+  img {
+    max-width: 100%;
+    height: auto;
+  }
+  .katex-display {
+    overflow-x: auto;
+    overflow-y: hidden;
+  }
+</style>
+</head>
+<body id="preview">
+<h1 class="code-line has-line-data" data-line-start="0" data-line-end="1"><a id="Session_19_Practical_Exercises_Solutions_0"></a>Session 19: Practical Exercises &amp; Solutions</h1>
+<h2 class="code-line has-line-data" data-line-start="1" data-line-end="2"><a id="Capstone_Workshop_Production_Troubleshooting_Playbook_Fresher_Beginner_Guide_1"></a>Capstone Workshop &amp; Production Troubleshooting Playbook (Fresher / Beginner Guide)</h2>
+<hr>
+<h3 class="code-line has-line-data" data-line-start="5" data-line-end="6"><a id="Overview_Learning_Goals_5"></a>Overview &amp; Learning Goals</h3>
+<p class="has-line-data" data-line-start="6" data-line-end="7">In this hands-on workshop session, you transition from writing greenfield code to <strong>diagnosing, triaging, and fixing real-world production defects</strong>. You will build a <strong>Production Troubleshooting Playbook</strong>, implement <strong>Optimistic Concurrency Control</strong> to avoid lost updates, and integrate <a href="http://ASP.NET">ASP.NET</a> Core <strong>Health Checks</strong> for container orchestrators (Kubernetes / Azure Container Apps).</p>
+<p class="has-line-data" data-line-start="8" data-line-end="9">By completing these exercises, you will:</p>
+<ol>
+<li class="has-line-data" data-line-start="9" data-line-end="10">Diagnose and fix common authentication and authorization bugs (HTTP 401 vs 403).</li>
+<li class="has-line-data" data-line-start="10" data-line-end="11">Resolve browser CORS preflight failures (<code>OPTIONS 204</code>).</li>
+<li class="has-line-data" data-line-start="11" data-line-end="12">Handle concurrency race conditions using EF Core RowVersion tokens.</li>
+<li class="has-line-data" data-line-start="12" data-line-end="14">Implement liveness and readiness health checks (<code>/health/live</code>, <code>/health/ready</code>).</li>
+</ol>
+<hr>
+<h3 class="code-line has-line-data" data-line-start="16" data-line-end="17"><a id="Exercise_1_Troubleshooting_Authentication_Authorization_Failures_16"></a>Exercise 1: Troubleshooting Authentication &amp; Authorization Failures</h3>
+<h4 class="code-line has-line-data" data-line-start="18" data-line-end="19"><a id="The_Production_Failure_Scenario_18"></a>The Production Failure Scenario</h4>
+<p class="has-line-data" data-line-start="19" data-line-end="20">A junior developer reports:</p>
+<ul>
+<li class="has-line-data" data-line-start="20" data-line-end="22"><em>“I am logged in, but when I call <code>DELETE /api/tasks/5</code>, I receive an error. Sometimes it’s 401 and sometimes it’s 403. How do I debug this?”</em></li>
+</ul>
+<h4 class="code-line has-line-data" data-line-start="22" data-line-end="23"><a id="The_Diagnostic_Decision_Flowchart_ASCII_22"></a>The Diagnostic Decision Flowchart (ASCII)</h4>
+<pre><code class="has-line-data" data-line-start="24" data-line-end="45">                  Incoming Request to Protected Endpoint
+                                    │
+                                    ▼
+                     Does Authorization Header Exist?
+                           │                │
+                          NO               YES
+                           │                │
+                           ▼                ▼
+                  HTTP 401 Unauthorized   Is Token Signature Valid &amp; Not Expired?
+                  (Missing Bearer Token)    │                │
+                                           NO               YES
+                                            │                │
+                                            ▼                ▼
+                                   HTTP 401 Unauthorized   Does User have required Role / Claim?
+                                   (Expired / Bad Secret)    │                │
+                                                            NO               YES
+                                                             │                │
+                                                             ▼                ▼
+                                                    HTTP 403 Forbidden      HTTP 200 / 204
+                                                    (Insufficient Rights)   (Success!)
+</code></pre>
+<h4 class="code-line has-line-data" data-line-start="46" data-line-end="47"><a id="Diagnostic_Code_JWT_Validation_Logger_46"></a>Diagnostic Code: JWT Validation Logger</h4>
+<p class="has-line-data" data-line-start="47" data-line-end="48">Add this debug listener in <code>Program.cs</code> during staging troubleshooting:</p>
+<pre><code class="has-line-data language-csharp" data-line-start="49" data-line-end="69">builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(options =&gt;
+    {
+        options.Events = <span class="hljs-keyword">new</span> JwtBearerEvents
+        {
+            OnAuthenticationFailed = context =&gt;
+            {
+                <span class="hljs-keyword">var</span> logger = context.HttpContext.RequestServices.GetRequiredService&lt;ILogger&lt;Program&gt;&gt;();
+                logger.LogError(<span class="hljs-string">&quot;Authentication Failed: {Message}&quot;</span>, context.Exception.Message);
+                <span class="hljs-keyword">return</span> Task.CompletedTask;
+            },
+            OnForbidden = context =&gt;
+            {
+                <span class="hljs-keyword">var</span> logger = context.HttpContext.RequestServices.GetRequiredService&lt;ILogger&lt;Program&gt;&gt;();
+                logger.LogWarning(<span class="hljs-string">&quot;Forbidden Access: User does not possess required role or policy.&quot;</span>);
+                <span class="hljs-keyword">return</span> Task.CompletedTask;
+            }
+        };
+    });
+</code></pre>
+<hr>
+<h3 class="code-line has-line-data" data-line-start="72" data-line-end="73"><a id="Exercise_2_Handling_Concurrency_Conflicts_Optimistic_Locking_72"></a>Exercise 2: Handling Concurrency Conflicts (Optimistic Locking)</h3>
+<h4 class="code-line has-line-data" data-line-start="74" data-line-end="75"><a id="RealWorld_Scenario_74"></a>Real-World Scenario</h4>
+<p class="has-line-data" data-line-start="75" data-line-end="76">Two project managers (Alice and Bob) open Task #42 at the same time.</p>
+<ol>
+<li class="has-line-data" data-line-start="76" data-line-end="77">Alice updates the status from <code>&quot;Pending&quot;</code> to <code>&quot;Completed&quot;</code>.</li>
+<li class="has-line-data" data-line-start="77" data-line-end="78">Bob updates the description without knowing Alice marked it completed.</li>
+<li class="has-line-data" data-line-start="78" data-line-end="80">Without concurrency control, Bob’s save <strong>silently overwrites</strong> Alice’s status update! This is known as the <strong>Lost Update Problem</strong>.</li>
+</ol>
+<h4 class="code-line has-line-data" data-line-start="80" data-line-end="81"><a id="Complete_Working_Solution_TaskItemcs_Concurrency_Handling_80"></a>Complete Working Solution (<code>TaskItem.cs</code> &amp; Concurrency Handling)</h4>
+<h5 class="code-line has-line-data" data-line-start="82" data-line-end="83"><a id="Step_1_Add_a_RowVersion_Concurrency_Token_82"></a>Step 1: Add a RowVersion Concurrency Token</h5>
+<pre><code class="has-line-data language-csharp" data-line-start="84" data-line-end="99"><span class="hljs-keyword">using</span> System.ComponentModel.DataAnnotations;
+
+<span class="hljs-keyword">namespace</span> <span class="hljs-title">TaskMaster.Entities</span>;
+
+<span class="hljs-keyword">public</span> <span class="hljs-keyword">class</span> <span class="hljs-title">TaskItem</span>
+{
+    <span class="hljs-keyword">public</span> <span class="hljs-built_in">int</span> Id { <span class="hljs-keyword">get</span>; <span class="hljs-keyword">set</span>; }
+    <span class="hljs-keyword">public</span> <span class="hljs-built_in">string</span> Title { <span class="hljs-keyword">get</span>; <span class="hljs-keyword">set</span>; } = <span class="hljs-built_in">string</span>.Empty;
+    <span class="hljs-keyword">public</span> <span class="hljs-built_in">string</span> Status { <span class="hljs-keyword">get</span>; <span class="hljs-keyword">set</span>; } = <span class="hljs-string">&quot;Pending&quot;</span>;
+
+    <span class="hljs-comment">// RowVersion automatically updates in SQL Server on every UPDATE</span>
+    [<span class="hljs-meta">Timestamp</span>]
+    <span class="hljs-keyword">public</span> <span class="hljs-built_in">byte</span>[]? RowVersion { <span class="hljs-keyword">get</span>; <span class="hljs-keyword">set</span>; }
+}
+</code></pre>
+<h5 class="code-line has-line-data" data-line-start="100" data-line-end="101"><a id="Step_2_Handle_DbUpdateConcurrencyException_in_Service_100"></a>Step 2: Handle <code>DbUpdateConcurrencyException</code> in Service</h5>
+<pre><code class="has-line-data language-csharp" data-line-start="102" data-line-end="145"><span class="hljs-keyword">using</span> Microsoft.EntityFrameworkCore;
+<span class="hljs-keyword">using</span> TaskMaster.Data;
+<span class="hljs-keyword">using</span> TaskMaster.Entities;
+
+<span class="hljs-keyword">namespace</span> <span class="hljs-title">TaskMaster.Services</span>;
+
+<span class="hljs-keyword">public</span> <span class="hljs-keyword">class</span> <span class="hljs-title">TaskConcurrencyService</span>
+{
+    <span class="hljs-keyword">private</span> <span class="hljs-keyword">readonly</span> TaskDbContext _context;
+    <span class="hljs-keyword">private</span> <span class="hljs-keyword">readonly</span> ILogger&lt;TaskConcurrencyService&gt; _logger;
+
+    <span class="hljs-function"><span class="hljs-keyword">public</span> <span class="hljs-title">TaskConcurrencyService</span>(<span class="hljs-params">TaskDbContext context, ILogger&lt;TaskConcurrencyService&gt; logger</span>)</span>
+    {
+        _context = context;
+        _logger = logger;
+    }
+
+    <span class="hljs-function"><span class="hljs-keyword">public</span> <span class="hljs-keyword">async</span> Task&lt;<span class="hljs-built_in">bool</span>&gt; <span class="hljs-title">SafeUpdateTaskAsync</span>(<span class="hljs-params"><span class="hljs-built_in">int</span> id, <span class="hljs-built_in">string</span> newStatus, <span class="hljs-built_in">byte</span>[] clientRowVersion, CancellationToken ct</span>)</span>
+    {
+        <span class="hljs-keyword">var</span> task = <span class="hljs-keyword">await</span> _context.Tasks.FirstOrDefaultAsync(t =&gt; t.Id == id, ct);
+        <span class="hljs-keyword">if</span> (task <span class="hljs-keyword">is</span> <span class="hljs-literal">null</span>) <span class="hljs-keyword">return</span> <span class="hljs-literal">false</span>;
+
+        <span class="hljs-comment">// Apply new status</span>
+        task.Status = newStatus;
+
+        <span class="hljs-comment">// Pass the original client&#x27;s RowVersion to the change tracker</span>
+        _context.Entry(task).Property(t =&gt; t.RowVersion).OriginalValue = clientRowVersion;
+
+        <span class="hljs-keyword">try</span>
+        {
+            <span class="hljs-keyword">await</span> _context.SaveChangesAsync(ct);
+            <span class="hljs-keyword">return</span> <span class="hljs-literal">true</span>;
+        }
+        <span class="hljs-keyword">catch</span> (DbUpdateConcurrencyException ex)
+        {
+            _logger.LogWarning(<span class="hljs-string">&quot;Concurrency conflict on Task {TaskId}: Another user modified this record.&quot;</span>, id);
+            
+            <span class="hljs-comment">// Client should reload data, review changes, and retry</span>
+            <span class="hljs-keyword">throw</span> <span class="hljs-keyword">new</span> InvalidOperationException(<span class="hljs-string">&quot;This task was modified by another user while you were editing. Please refresh and try again.&quot;</span>);
+        }
+    }
+}
+</code></pre>
+<hr>
+<h3 class="code-line has-line-data" data-line-start="148" data-line-end="149"><a id="Exercise_3_Health_Checks_for_Containers_Kubernetes_148"></a>Exercise 3: Health Checks for Containers &amp; Kubernetes</h3>
+<h4 class="code-line has-line-data" data-line-start="150" data-line-end="151"><a id="RealWorld_Scenario_150"></a>Real-World Scenario</h4>
+<p class="has-line-data" data-line-start="151" data-line-end="152">Container platforms (Docker Swarm, Kubernetes, Azure Container Apps) need to know:</p>
+<ol>
+<li class="has-line-data" data-line-start="152" data-line-end="153"><strong>Liveness</strong>: Is the web server alive and listening? (If no, restart the container).</li>
+<li class="has-line-data" data-line-start="153" data-line-end="155"><strong>Readiness</strong>: Can the web server talk to SQL Server? (If no, do not route user traffic to this instance yet).</li>
+</ol>
+<h4 class="code-line has-line-data" data-line-start="155" data-line-end="156"><a id="Complete_Working_Solution_Programcs_155"></a>Complete Working Solution (<code>Program.cs</code>)</h4>
+<pre><code class="has-line-data language-bash" data-line-start="158" data-line-end="161"><span class="hljs-comment"># Add SQL Server health check package</span>
+dotnet add package AspNetCore.HealthChecks.SqlServer
+</code></pre>
+<h5 class="code-line has-line-data" data-line-start="162" data-line-end="163"><a id="Programcs_Configuration_162"></a><code>Program.cs</code> Configuration</h5>
+<pre><code class="has-line-data language-csharp" data-line-start="164" data-line-end="217"><span class="hljs-keyword">using</span> Microsoft.AspNetCore.Diagnostics.HealthChecks;
+<span class="hljs-keyword">using</span> Microsoft.Extensions.Diagnostics.HealthChecks;
+
+<span class="hljs-keyword">var</span> builder = WebApplication.CreateBuilder(<span class="hljs-keyword">args</span>);
+
+<span class="hljs-keyword">var</span> connectionString = builder.Configuration.GetConnectionString(<span class="hljs-string">&quot;DefaultConnection&quot;</span>)!;
+
+<span class="hljs-comment">// 1. Register Health Checks</span>
+builder.Services.AddHealthChecks()
+    <span class="hljs-comment">// Liveness check: Quick internal process ping</span>
+    .AddCheck(<span class="hljs-string">&quot;self&quot;</span>, () =&gt; HealthCheckResult.Healthy(), tags: <span class="hljs-keyword">new</span>[] { <span class="hljs-string">&quot;live&quot;</span> })
+    <span class="hljs-comment">// Readiness check: Validates physical connection to SQL Server</span>
+    .AddSqlServer(
+        connectionString: connectionString,
+        name: <span class="hljs-string">&quot;sql_db_check&quot;</span>,
+        failureStatus: HealthStatus.Unhealthy,
+        tags: <span class="hljs-keyword">new</span>[] { <span class="hljs-string">&quot;ready&quot;</span> },
+        timeout: TimeSpan.FromSeconds(<span class="hljs-number">3</span>));
+
+<span class="hljs-keyword">var</span> app = builder.Build();
+
+<span class="hljs-comment">// 2. Map Endpoints</span>
+<span class="hljs-comment">// /health/live returns 200 OK if process is running</span>
+app.MapHealthChecks(<span class="hljs-string">&quot;/health/live&quot;</span>, <span class="hljs-keyword">new</span> HealthCheckOptions
+{
+    Predicate = check =&gt; check.Tags.Contains(<span class="hljs-string">&quot;live&quot;</span>)
+});
+
+<span class="hljs-comment">// /health/ready returns 200 OK only if SQL Server is responding!</span>
+app.MapHealthChecks(<span class="hljs-string">&quot;/health/ready&quot;</span>, <span class="hljs-keyword">new</span> HealthCheckOptions
+{
+    Predicate = check =&gt; check.Tags.Contains(<span class="hljs-string">&quot;ready&quot;</span>),
+    ResponseWriter = <span class="hljs-keyword">async</span> (context, report) =&gt;
+    {
+        context.Response.ContentType = <span class="hljs-string">&quot;application/json&quot;</span>;
+        <span class="hljs-keyword">var</span> result = <span class="hljs-keyword">new</span>
+        {
+            status = report.Status.ToString(),
+            totalDuration = report.TotalDuration.TotalMilliseconds,
+            entries = report.Entries.Select(e =&gt; <span class="hljs-keyword">new</span>
+            {
+                component = e.Key,
+                status = e.Value.Status.ToString(),
+                duration = e.Value.Duration.TotalMilliseconds,
+                error = e.Value.Exception?.Message
+            })
+        };
+        <span class="hljs-keyword">await</span> context.Response.WriteAsJsonAsync(result);
+    }
+});
+
+app.Run();
+</code></pre>
+<h4 class="code-line has-line-data" data-line-start="218" data-line-end="219"><a id="Testing_the_Endpoints_218"></a>Testing the Endpoints</h4>
+<ul>
+<li class="has-line-data" data-line-start="219" data-line-end="220">Call <code>GET /health/live</code> <eq><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>→</mo></mrow><annotation encoding="application/x-tex">\rightarrow</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.3669em;"></span><span class="mrel">→</span></span></span></span></eq> Returns <code>200 OK</code> (Payload: <code>Healthy</code>).</li>
+<li class="has-line-data" data-line-start="220" data-line-end="222">Call <code>GET /health/ready</code> <eq><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>→</mo></mrow><annotation encoding="application/x-tex">\rightarrow</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.3669em;"></span><span class="mrel">→</span></span></span></span></eq> Returns <code>200 OK</code> (JSON report showing <code>sql_db_check: Healthy</code>).</li>
+</ul>
+<hr>
+<h3 class="code-line has-line-data" data-line-start="224" data-line-end="225"><a id="LinebyLine_Beginner_Explanation_224"></a>Line-by-Line Beginner Explanation</h3>
+<ul>
+<li class="has-line-data" data-line-start="225" data-line-end="226"><strong><code>[Timestamp]</code></strong>: In SQL Server, EF Core maps this attribute to a <code>rowversion</code> column (an 8-byte auto-incrementing binary counter). Whenever any row is updated, SQL Server automatically generates a new binary token.</li>
+<li class="has-line-data" data-line-start="226" data-line-end="227"><strong><code>DbUpdateConcurrencyException</code></strong>: When saving changes, EF Core emits: <code>WHERE [Id] = @Id AND [RowVersion] = @OriginalRowVersion</code>. If another user changed the row first, zero rows are affected, causing EF Core to trigger this exception and prevent data corruption.</li>
+<li class="has-line-data" data-line-start="227" data-line-end="229"><strong><code>Predicate = check =&gt; check.Tags.Contains(...)</code></strong>: Filters health check probes so liveness checks don’t overload the database, reserving database pings strictly for readiness checks.</li>
+</ul>
+<hr>
+<h3 class="code-line has-line-data" data-line-start="231" data-line-end="232"><a id="Common_Beginner_Mistakes_Pro_Tips_231"></a>Common Beginner Mistakes &amp; Pro Tips</h3>
+<blockquote>
+<p class="has-line-data" data-line-start="233" data-line-end="236">[!WARNING]<br>
+<strong>Don’t ping third-party external services inside <code>/health/live</code>!</strong><br>
+If a third-party weather API is down and you put it in your liveness probe, Kubernetes will mistakenly restart your API container repeatedly, taking your entire application down!</p>
+</blockquote>
+<blockquote>
+<p class="has-line-data" data-line-start="237" data-line-end="240">[!IMPORTANT]<br>
+<strong>Always test CORS with actual web browsers</strong>:<br>
+Postman and cURL do not enforce CORS; only browsers do. Never declare a CORS issue “fixed” without testing from a browser developer console (<code>F12</code>).</p>
+</blockquote>
+<blockquote>
+<p class="has-line-data" data-line-start="241" data-line-end="243">[!TIP]<br>
+<strong>Use optimistic concurrency on all collaborative business entities</strong> (Tasks, Tickets, Orders) to protect users from overwriting each other’s work.</p>
+</blockquote>
+
+</body>
+</html>

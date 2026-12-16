@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Untitled Document.md</title>
+  <style>
+  @import url("https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.9.0-alpha2/katex.min.css");
+
+  body {
+    font-family: Georgia, Cambria, serif;
+    font-size: 14px;
+    line-height: 1.7;
+    color: #373D49;
+    max-width: 800px;
+    margin: 0 auto;
+    padding: 2rem;
+  }
+  h1, h2, h3, h4, h5, h6 {
+    font-family: "Source Sans Pro", "Helvetica Neue", Helvetica, Arial, sans-serif;
+    font-weight: 600;
+    margin-top: 1.5em;
+    margin-bottom: 0.5em;
+  }
+  h1 { font-size: 2em; }
+  h2 { font-size: 1.5em; }
+  h3 { font-size: 1.25em; }
+  a { color: #35D7BB; text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  code {
+    font-family: "Ubuntu Mono", Monaco, monospace;
+    background: #F5F7FA;
+    padding: 0.2em 0.4em;
+    border-radius: 3px;
+  }
+  pre {
+    background: #F5F7FA;
+    padding: 1em;
+    border-radius: 3px;
+    overflow-x: auto;
+  }
+  .hljs {
+    display: block;
+    overflow-x: auto;
+    padding: 0;
+    color: #333;
+  }
+  pre code { background: none; padding: 0; }
+  blockquote {
+    border-left: 3px solid #A0AABF;
+    padding-left: 1em;
+    margin-left: 0;
+    font-style: italic;
+    color: #666;
+  }
+  table {
+    border-collapse: collapse;
+    width: 100%;
+  }
+  th, td {
+    border: 1px solid #E8E8E8;
+    padding: 0.5em;
+    text-align: left;
+  }
+  th {
+    background: #F5F7FA;
+    font-weight: 600;
+  }
+  #preview .table {
+    width: auto;
+  }
+  img {
+    max-width: 100%;
+    height: auto;
+  }
+  .katex-display {
+    overflow-x: auto;
+    overflow-y: hidden;
+  }
+</style>
+</head>
+<body id="preview">
+<h1 class="code-line has-line-data" data-line-start="0" data-line-end="1"><a id="Session_20_Practical_Exercises_Solutions_0"></a>Session 20: Practical Exercises &amp; Solutions</h1>
+<h2 class="code-line has-line-data" data-line-start="1" data-line-end="2"><a id="Final_Assessment_Practical_Coding_Tasks_Scoring_Rubric_Fresher_Beginner_Guide_1"></a>Final Assessment, Practical Coding Tasks &amp; Scoring Rubric (Fresher / Beginner Guide)</h2>
+<hr>
+<h3 class="code-line has-line-data" data-line-start="5" data-line-end="6"><a id="Course_Capstone_Assessment_Overview_5"></a>Course Capstone Assessment Overview</h3>
+<p class="has-line-data" data-line-start="6" data-line-end="7">Congratulations on reaching the final session of the <strong>.NET Core &amp; <a href="http://ASP.NET">ASP.NET</a> Core Masterclass</strong>! This assessment tests your ability to apply all core skills learned across the 20 sessions:</p>
+<ul>
+<li class="has-line-data" data-line-start="7" data-line-end="8">Clean C# async programming and null safety</li>
+<li class="has-line-data" data-line-start="8" data-line-end="9"><a href="http://ASP.NET">ASP.NET</a> Core REST API design and thin controllers</li>
+<li class="has-line-data" data-line-start="9" data-line-end="10">Relational data persistence with EF Core &amp; SQL Server</li>
+<li class="has-line-data" data-line-start="10" data-line-end="11">JWT Bearer security, role-based &amp; resource authorization</li>
+<li class="has-line-data" data-line-start="11" data-line-end="12">Automated unit testing with xUnit &amp; Moq</li>
+<li class="has-line-data" data-line-start="12" data-line-end="14">Diagnosing configuration and security bugs</li>
+</ul>
+<hr>
+<h3 class="code-line has-line-data" data-line-start="16" data-line-end="17"><a id="Assessment_Task_1_Async_GET_apitasksid_with_DTO_404_Handling_16"></a>Assessment Task 1: Async <code>GET /api/tasks/{id}</code> with DTO &amp; 404 Handling</h3>
+<h4 class="code-line has-line-data" data-line-start="18" data-line-end="19"><a id="Problem_Statement_25_Points_18"></a>Problem Statement (25 Points)</h4>
+<p class="has-line-data" data-line-start="19" data-line-end="20">Implement an asynchronous endpoint <code>GET /api/tasks/{id}</code> in <code>TasksController</code> that:</p>
+<ol>
+<li class="has-line-data" data-line-start="20" data-line-end="21">Validates that <code>id</code> is positive.</li>
+<li class="has-line-data" data-line-start="21" data-line-end="22">Calls <code>ITaskService.GetByIdAsync(id, ct)</code>.</li>
+<li class="has-line-data" data-line-start="22" data-line-end="23">If the task does not exist, returns HTTP <code>404 Not Found</code> with a descriptive RFC 7807 problem envelope.</li>
+<li class="has-line-data" data-line-start="23" data-line-end="25">If found, returns HTTP <code>200 OK</code> with <code>TaskResponseDto</code>.</li>
+</ol>
+<h4 class="code-line has-line-data" data-line-start="25" data-line-end="26"><a id="Complete_Working_Solution_25"></a>Complete Working Solution</h4>
+<h5 class="code-line has-line-data" data-line-start="27" data-line-end="28"><a id="Controller_Endpoint_27"></a>Controller Endpoint</h5>
+<pre><code class="has-line-data language-csharp" data-line-start="29" data-line-end="55"><span class="hljs-comment"><span class="hljs-doctag">///</span> <span class="hljs-doctag">&lt;summary&gt;</span></span>
+<span class="hljs-comment"><span class="hljs-doctag">///</span> Retrieves a single task by ID with 404 error handling.</span>
+<span class="hljs-comment"><span class="hljs-doctag">///</span> <span class="hljs-doctag">&lt;/summary&gt;</span></span>
+[<span class="hljs-meta">HttpGet(<span class="hljs-string">&quot;{id:int:min(1)}&quot;</span>)</span>]
+[<span class="hljs-meta">ProducesResponseType(typeof(TaskResponseDto), StatusCodes.Status200OK)</span>]
+[<span class="hljs-meta">ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)</span>]
+<span class="hljs-keyword">public</span> <span class="hljs-keyword">async</span> Task&lt;ActionResult&lt;TaskResponseDto&gt;&gt; GetById(
+    [<span class="hljs-meta">FromRoute</span>] <span class="hljs-built_in">int</span> id, 
+    CancellationToken ct)
+{
+    <span class="hljs-keyword">var</span> task = <span class="hljs-keyword">await</span> _taskService.GetByIdAsync(id, ct);
+
+    <span class="hljs-keyword">if</span> (task <span class="hljs-keyword">is</span> <span class="hljs-literal">null</span>)
+    {
+        <span class="hljs-keyword">return</span> NotFound(<span class="hljs-keyword">new</span> ProblemDetails
+        {
+            Status = StatusCodes.Status404NotFound,
+            Title = <span class="hljs-string">&quot;Task Not Found&quot;</span>,
+            Detail = <span class="hljs-string">$&quot;No task exists with identifier <span class="hljs-subst">{id}</span>.&quot;</span>,
+            Instance = HttpContext.Request.Path
+        });
+    }
+
+    <span class="hljs-keyword">return</span> Ok(task);
+}
+</code></pre>
+<hr>
+<h3 class="code-line has-line-data" data-line-start="58" data-line-end="59"><a id="Assessment_Task_2_Protected_DELETE_apitasksid_with_Role_Authorization_HTTP_204_58"></a>Assessment Task 2: Protected <code>DELETE /api/tasks/{id}</code> with Role Authorization &amp; HTTP 204</h3>
+<h4 class="code-line has-line-data" data-line-start="60" data-line-end="61"><a id="Problem_Statement_25_Points_60"></a>Problem Statement (25 Points)</h4>
+<p class="has-line-data" data-line-start="61" data-line-end="62">Implement a secure deletion endpoint <code>DELETE /api/tasks/{id}</code> in <code>TasksController</code> that:</p>
+<ol>
+<li class="has-line-data" data-line-start="62" data-line-end="63">Enforces that only users with the <strong>“Admin”</strong> role can delete tasks.</li>
+<li class="has-line-data" data-line-start="63" data-line-end="64">Returns HTTP <code>401 Unauthorized</code> if unauthenticated.</li>
+<li class="has-line-data" data-line-start="64" data-line-end="65">Returns HTTP <code>403 Forbidden</code> if authenticated without the “Admin” role.</li>
+<li class="has-line-data" data-line-start="65" data-line-end="66">Returns HTTP <code>404 Not Found</code> if the task does not exist.</li>
+<li class="has-line-data" data-line-start="66" data-line-end="68">Returns HTTP <code>204 No Content</code> upon successful deletion.</li>
+</ol>
+<h4 class="code-line has-line-data" data-line-start="68" data-line-end="69"><a id="Complete_Working_Solution_68"></a>Complete Working Solution</h4>
+<pre><code class="has-line-data language-csharp" data-line-start="71" data-line-end="99"><span class="hljs-comment"><span class="hljs-doctag">///</span> <span class="hljs-doctag">&lt;summary&gt;</span></span>
+<span class="hljs-comment"><span class="hljs-doctag">///</span> Deletes a task. Restricted to users with the Admin role.</span>
+<span class="hljs-comment"><span class="hljs-doctag">///</span> <span class="hljs-doctag">&lt;/summary&gt;</span></span>
+[<span class="hljs-meta">Authorize(Roles = <span class="hljs-string">&quot;Admin&quot;</span>)</span>]
+[<span class="hljs-meta">HttpDelete(<span class="hljs-string">&quot;{id:int:min(1)}&quot;</span>)</span>]
+[<span class="hljs-meta">ProducesResponseType(StatusCodes.Status204NoContent)</span>]
+[<span class="hljs-meta">ProducesResponseType(StatusCodes.Status401Unauthorized)</span>]
+[<span class="hljs-meta">ProducesResponseType(StatusCodes.Status403Forbidden)</span>]
+[<span class="hljs-meta">ProducesResponseType(StatusCodes.Status404NotFound)</span>]
+<span class="hljs-function"><span class="hljs-keyword">public</span> <span class="hljs-keyword">async</span> Task&lt;IActionResult&gt; <span class="hljs-title">Delete</span>(<span class="hljs-params">[FromRoute] <span class="hljs-built_in">int</span> id, CancellationToken ct</span>)</span>
+{
+    <span class="hljs-keyword">var</span> deleted = <span class="hljs-keyword">await</span> _taskService.DeleteAsync(id, ct);
+
+    <span class="hljs-keyword">if</span> (!deleted)
+    {
+        <span class="hljs-keyword">return</span> NotFound(<span class="hljs-keyword">new</span> ProblemDetails
+        {
+            Status = StatusCodes.Status404NotFound,
+            Title = <span class="hljs-string">&quot;Task Not Found&quot;</span>,
+            Detail = <span class="hljs-string">$&quot;Cannot delete task with ID <span class="hljs-subst">{id}</span> because it does not exist.&quot;</span>,
+            Instance = HttpContext.Request.Path
+        });
+    }
+
+    <span class="hljs-comment">// In REST guidelines, successful deletion returns 204 No Content</span>
+    <span class="hljs-keyword">return</span> NoContent();
+}
+</code></pre>
+<hr>
+<h3 class="code-line has-line-data" data-line-start="102" data-line-end="103"><a id="Assessment_Task_3_Unit_Testing_TaskService_with_xUnit_Moq_102"></a>Assessment Task 3: Unit Testing <code>TaskService</code> with xUnit &amp; Moq</h3>
+<h4 class="code-line has-line-data" data-line-start="104" data-line-end="105"><a id="Problem_Statement_25_Points_104"></a>Problem Statement (25 Points)</h4>
+<p class="has-line-data" data-line-start="105" data-line-end="106">Write a unit test for <code>TaskService.DeleteAsync(id, ct)</code> that:</p>
+<ol>
+<li class="has-line-data" data-line-start="106" data-line-end="107">Mocks <code>ITaskRepository</code>.</li>
+<li class="has-line-data" data-line-start="107" data-line-end="108">Sets up the mock so that <code>DeleteAsync(42)</code> returns <code>true</code>.</li>
+<li class="has-line-data" data-line-start="108" data-line-end="109">Calls the service method.</li>
+<li class="has-line-data" data-line-start="109" data-line-end="110">Asserts that the returned boolean is <code>true</code> using <code>FluentAssertions</code>.</li>
+<li class="has-line-data" data-line-start="110" data-line-end="112">Verifies using Moq that <code>_repositoryMock.DeleteAsync(42, ...)</code> was invoked exactly once.</li>
+</ol>
+<h4 class="code-line has-line-data" data-line-start="112" data-line-end="113"><a id="Complete_Working_Solution_112"></a>Complete Working Solution</h4>
+<pre><code class="has-line-data language-csharp" data-line-start="115" data-line-end="156"><span class="hljs-keyword">using</span> FluentAssertions;
+<span class="hljs-keyword">using</span> Moq;
+<span class="hljs-keyword">using</span> TaskMaster.Repositories;
+<span class="hljs-keyword">using</span> TaskMaster.Services;
+<span class="hljs-keyword">using</span> Xunit;
+
+<span class="hljs-keyword">namespace</span> <span class="hljs-title">TaskMaster.Tests.Unit</span>;
+
+<span class="hljs-keyword">public</span> <span class="hljs-keyword">class</span> <span class="hljs-title">TaskServiceDeleteTests</span>
+{
+    <span class="hljs-keyword">private</span> <span class="hljs-keyword">readonly</span> Mock&lt;ITaskRepository&gt; _repositoryMock;
+    <span class="hljs-keyword">private</span> <span class="hljs-keyword">readonly</span> TaskService _sut;
+
+    <span class="hljs-function"><span class="hljs-keyword">public</span> <span class="hljs-title">TaskServiceDeleteTests</span>()</span>
+    {
+        _repositoryMock = <span class="hljs-keyword">new</span> Mock&lt;ITaskRepository&gt;();
+        _sut = <span class="hljs-keyword">new</span> TaskService(_repositoryMock.Object);
+    }
+
+    [<span class="hljs-meta">Fact</span>]
+    <span class="hljs-function"><span class="hljs-keyword">public</span> <span class="hljs-keyword">async</span> Task <span class="hljs-title">DeleteAsync_WhenTaskExists_ReturnsTrueAndCallsRepositoryOnce</span>()</span>
+    {
+        <span class="hljs-comment">// 1. ARRANGE</span>
+        <span class="hljs-keyword">const</span> <span class="hljs-built_in">int</span> taskId = <span class="hljs-number">42</span>;
+        _repositoryMock
+            .Setup(repo =&gt; repo.DeleteAsync(taskId, It.IsAny&lt;CancellationToken&gt;()))
+            .ReturnsAsync(<span class="hljs-literal">true</span>);
+
+        <span class="hljs-comment">// 2. ACT</span>
+        <span class="hljs-keyword">var</span> result = <span class="hljs-keyword">await</span> _sut.DeleteAsync(taskId, CancellationToken.None);
+
+        <span class="hljs-comment">// 3. ASSERT</span>
+        result.Should().BeTrue();
+
+        <span class="hljs-comment">// 4. VERIFY INTERACTION</span>
+        _repositoryMock.Verify(
+            repo =&gt; repo.DeleteAsync(taskId, It.IsAny&lt;CancellationToken&gt;()), 
+            Times.Once);
+    }
+}
+</code></pre>
+<hr>
+<h3 class="code-line has-line-data" data-line-start="159" data-line-end="160"><a id="Assessment_Task_4_Identifying_Fixing_a_Production_CORS_Configuration_Bug_159"></a>Assessment Task 4: Identifying &amp; Fixing a Production CORS / Configuration Bug</h3>
+<h4 class="code-line has-line-data" data-line-start="161" data-line-end="162"><a id="Problem_Statement_25_Points_161"></a>Problem Statement (25 Points)</h4>
+<p class="has-line-data" data-line-start="162" data-line-end="163">A developer committed the following <code>Program.cs</code> snippet. The frontend app (<code>http://localhost:4200</code>) is crashing with browser console errors:</p>
+<pre><code class="has-line-data" data-line-start="164" data-line-end="167">Access to fetch at 'https://localhost:7001/api/tasks' from origin 'http://localhost:4200' 
+has been blocked by CORS policy: Response to preflight request doesn't pass access control check.
+</code></pre>
+<h4 class="code-line has-line-data" data-line-start="168" data-line-end="169"><a id="Buggy_Code_Snippet_168"></a>Buggy Code Snippet</h4>
+<pre><code class="has-line-data language-csharp" data-line-start="170" data-line-end="193"><span class="hljs-comment">// --- BUGGY CODE ---</span>
+<span class="hljs-keyword">var</span> builder = WebApplication.CreateBuilder(<span class="hljs-keyword">args</span>);
+
+builder.Services.AddCors(options =&gt;
+{
+    options.AddPolicy(<span class="hljs-string">&quot;AllowAll&quot;</span>, p =&gt;
+    {
+        p.AllowAnyOrigin()
+         .AllowAnyHeader()
+         .AllowAnyMethod()
+         .AllowCredentials(); <span class="hljs-comment">// &lt;-- BUG 1!</span>
+    });
+});
+
+<span class="hljs-keyword">var</span> app = builder.Build();
+
+app.UseAuthentication();
+app.UseAuthorization();
+app.UseCors(<span class="hljs-string">&quot;AllowAll&quot;</span>); <span class="hljs-comment">// &lt;-- BUG 2!</span>
+
+app.MapControllers();
+app.Run();
+</code></pre>
+<h4 class="code-line has-line-data" data-line-start="194" data-line-end="195"><a id="Code_Review_Bug_Diagnosis_194"></a>Code Review &amp; Bug Diagnosis</h4>
+<ol>
+<li class="has-line-data" data-line-start="195" data-line-end="196"><strong>Bug 1: Illegal CORS Combination</strong>: The W3C CORS specification strictly forbids <code>AllowAnyOrigin()</code> (<code>*</code>) when <code>AllowCredentials()</code> is enabled. Browsers will reject the preflight request immediately.</li>
+<li class="has-line-data" data-line-start="196" data-line-end="198"><strong>Bug 2: Middleware Pipeline Order</strong>: <code>UseCors(...)</code> was placed <strong>after</strong> <code>UseAuthentication()</code> and <code>UseAuthorization()</code>. Because browser preflight <code>OPTIONS</code> requests do not contain JWT authorization tokens, the pipeline rejected them before the CORS middleware could attach headers!</li>
+</ol>
+<h4 class="code-line has-line-data" data-line-start="198" data-line-end="199"><a id="Fixed_Working_Solution_198"></a>Fixed Working Solution</h4>
+<pre><code class="has-line-data language-csharp" data-line-start="200" data-line-end="228"><span class="hljs-comment">// --- FIXED &amp; COMPLIANT CODE ---</span>
+<span class="hljs-keyword">var</span> builder = WebApplication.CreateBuilder(<span class="hljs-keyword">args</span>);
+
+builder.Services.AddCors(options =&gt;
+{
+    options.AddPolicy(<span class="hljs-string">&quot;FrontendCorsPolicy&quot;</span>, policy =&gt;
+    {
+        <span class="hljs-comment">// Explicitly declare allowed origins when credentials/cookies are permitted</span>
+        policy.WithOrigins(<span class="hljs-string">&quot;http://localhost:4200&quot;</span>, <span class="hljs-string">&quot;http://localhost:3000&quot;</span>)
+              .AllowAnyHeader()
+              .AllowAnyMethod()
+              .AllowCredentials();
+    });
+});
+
+<span class="hljs-keyword">var</span> app = builder.Build();
+
+app.UseHttpsRedirection();
+
+<span class="hljs-comment">// FIX: UseCors MUST execute before authentication &amp; authorization</span>
+app.UseCors(<span class="hljs-string">&quot;FrontendCorsPolicy&quot;</span>);
+
+app.UseAuthentication();
+app.UseAuthorization();
+
+app.MapControllers();
+app.Run();
+</code></pre>
+<hr>
+<h3 class="code-line has-line-data" data-line-start="231" data-line-end="232"><a id="Scoring_Rubric_Grading_Criteria_231"></a>Scoring Rubric &amp; Grading Criteria</h3>
+<table class="table table-striped table-bordered">
+<thead>
+<tr>
+<th style="text-align:center">Task</th>
+<th style="text-align:left">Objective</th>
+<th style="text-align:center">Maximum Points</th>
+<th style="text-align:left">Criteria</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:center"><strong>Task 1</strong></td>
+<td style="text-align:left"><code>GET /api/tasks/{id}</code></td>
+<td style="text-align:center">25 pts</td>
+<td style="text-align:left">Route constraint <code>:min(1)</code>, async/await, proper 404 ProblemDetails, 200 with DTO.</td>
+</tr>
+<tr>
+<td style="text-align:center"><strong>Task 2</strong></td>
+<td style="text-align:left">Protected <code>DELETE</code></td>
+<td style="text-align:center">25 pts</td>
+<td style="text-align:left"><code>[Authorize(Roles = &quot;Admin&quot;)]</code>, handles 401/403/404, returns 204 NoContent on success.</td>
+</tr>
+<tr>
+<td style="text-align:center"><strong>Task 3</strong></td>
+<td style="text-align:left">xUnit &amp; Moq Test</td>
+<td style="text-align:center">25 pts</td>
+<td style="text-align:left">Proper AAA structure, Mock setup, FluentAssertions check, <code>Verify(..., Times.Once)</code>.</td>
+</tr>
+<tr>
+<td style="text-align:center"><strong>Task 4</strong></td>
+<td style="text-align:left">CORS Bug Fix</td>
+<td style="text-align:center">25 pts</td>
+<td style="text-align:left">Correctly identifies both <code>AllowAnyOrigin + AllowCredentials</code> violation and middleware order.</td>
+</tr>
+<tr>
+<td style="text-align:center"><strong>Total</strong></td>
+<td style="text-align:left"><strong>Capstone Score</strong></td>
+<td style="text-align:center"><strong>100 pts</strong></td>
+<td style="text-align:left"><strong>Passing Grade</strong>: <eq><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>≥</mo><mn>80</mn></mrow><annotation encoding="application/x-tex">\ge 80</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7719em;vertical-align:-0.136em;"></span><span class="mrel">≥</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">80</span></span></span></span></eq> points.</td>
+</tr>
+</tbody>
+</table>
+<hr>
+<h3 class="code-line has-line-data" data-line-start="243" data-line-end="244"><a id="WrapUp_Next_Steps_in_Your_NET_Journey_243"></a>Wrap-Up &amp; Next Steps in Your .NET Journey</h3>
+<p class="has-line-data" data-line-start="244" data-line-end="245">Congratulations! You have completed all 20 sessions and now possess the real-world foundational skills of an <strong>Associate .NET Backend Engineer</strong>:</p>
+<ol>
+<li class="has-line-data" data-line-start="245" data-line-end="246">Deep mastery of modern C# (LINQ, Generics, Nullability, Records, Async/Await).</li>
+<li class="has-line-data" data-line-start="246" data-line-end="247">Enterprise <a href="http://ASP.NET">ASP.NET</a> Core Web API architecture with dependency injection and middleware pipelines.</li>
+<li class="has-line-data" data-line-start="247" data-line-end="248">Production database modeling and querying with SQL Server and Entity Framework Core.</li>
+<li class="has-line-data" data-line-start="248" data-line-end="249">Bulletproof security with JWT Bearer authentication, role/resource authorization, and CORS.</li>
+<li class="has-line-data" data-line-start="249" data-line-end="250">Automated test engineering with xUnit, Moq, and WebApplicationFactory.</li>
+<li class="has-line-data" data-line-start="250" data-line-end="251">Containerization and cloud deployment readiness with Docker and Health Checks.</li>
+</ol>
+
+</body>
+</html>
